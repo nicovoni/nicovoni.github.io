@@ -1,0 +1,698 @@
+/*!
+ * Prenotazione Laboratorio Multimediale — Liceo di Follonica
+ * © 2026 Nicola Cantalupo — https://github.com/nicovoni/nicovoni.github.io
+ * Licenza MIT: puoi riutilizzare e modificare questo file mantenendo
+ * questo avviso di copyright. Vedi il file LICENSE.
+ */
+
+/* VERSIONE DI PROVA (labmultiv2.html). Copia autonoma di stile.css: non dipende da stile.css.
+   Differenze: una sola settimana visibile con barra di navigazione, 7ª ora come le altre. */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ---------- VARIABILI GLOBALI ---------- */
+:root {
+  --primary: #1a56db;
+  --primary-hover: #1446b8;
+  --primary-light: #e8f0fe;
+  --accent: #c0392b;
+  --accent-light: #fdecea;
+  --success: #0e9f6e;
+  --success-light: #e8f5f0;
+  --text: #111827;
+  --text-muted: #6b7280;
+  --text-light: #9ca3af;
+  --bg: #f3f4f6;
+  --bg-alt: #ffffff;
+  --bg-hover: #f0f4ff;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --header-bg: #f8fafc;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow: 0 4px 16px rgba(0,0,0,0.07), 0 1px 4px rgba(0,0,0,0.04);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+
+  /* Settimana corrente */
+  --current-week-border: #1a56db;
+  --current-week-bg: #f0f5ff;
+  --current-week-header: #e8f0fe;
+}
+
+/* ---------- DARK MODE ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #4f86f7;
+    --primary-hover: #3b6fd4;
+    --primary-light: #1e2d4a;
+    --accent: #f87171;
+    --accent-light: #3b1c1c;
+    --success: #34d399;
+    --success-light: #0d2e22;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-light: #64748b;
+    --bg: #0f172a;
+    --bg-alt: #1e293b;
+    --bg-hover: #1e2d4a;
+    --border: #334155;
+    --border-strong: #475569;
+    --header-bg: #162032;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow: 0 4px 16px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+    --current-week-border: #4f86f7;
+    --current-week-bg: #1a2540;
+    --current-week-header: #1e2d4a;
+  }
+}
+
+/* ---------- RESET BASE ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  font-size: 15px;
+  min-height: 100vh;
+  padding-bottom: 3rem;
+}
+
+a {
+  text-decoration: none;
+  color: var(--primary);
+  transition: color 0.2s;
+}
+a:hover { color: var(--primary-hover); }
+
+/* ---------- HEADER ---------- */
+.site-header {
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+.site-header .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-header .logo i {
+  font-size: 18px;
+  color: var(--primary);
+}
+
+.site-header .btn-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.site-header .btn-home:hover {
+  background: var(--bg-alt);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+/* ---------- TITOLO PAGINA ---------- */
+h1 {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 2rem 0 0.25rem;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 2rem;
+}
+
+/* ---------- WRAPPER SETTIMANA ---------- */
+.settimana-wrapper {
+  width: 92%;
+  max-width: 980px;
+  margin: 0 auto 2rem;
+}
+
+.settimana-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  padding-left: 2px;
+}
+
+.settimana-label.corrente {
+  color: var(--primary);
+}
+
+.badge-corrente {
+  background: var(--primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  text-transform: uppercase;
+}
+
+/* ---------- TABELLA ---------- */
+.container {
+  width: 100%;
+  background: var(--bg-alt);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: table;
+  table-layout: fixed;
+}
+
+.container.settimana-corrente {
+  border: 2px solid var(--current-week-border);
+  box-shadow: 0 0 0 4px rgba(26, 86, 219, 0.08), var(--shadow);
+}
+
+.container th,
+.container td {
+  padding: 0.75rem 0.6rem;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.875rem;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  position: relative;
+  vertical-align: middle;
+}
+
+.container th {
+  background: var(--header-bg);
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.container.settimana-corrente th {
+  background: var(--current-week-header);
+}
+
+.container td:first-child {
+  background: var(--header-bg);
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-align: left;
+  padding-left: 1rem;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+/* hover sulle righe rimosso intenzionalmente */
+
+/* ---------- STATI CELLE ---------- */
+.spazioprenotato {
+  background: var(--success-light) !important;
+  color: var(--success);
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+.orario-fisso {
+  background: var(--bg) !important;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+.dada {
+  background: var(--accent-light) !important;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.82rem;
+  font-style: normal;
+}
+
+/* ---------- PULSANTE "+" ---------- */
+.btn-aggiungi {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  color: var(--primary);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 400;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  opacity: 0.45;
+  transition: opacity 0.15s ease, border-color 0.15s ease,
+              background 0.15s ease, color 0.15s ease,
+              box-shadow 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn-aggiungi:hover {
+  opacity: 1;
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.12);
+}
+
+.btn-aggiungi:active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  box-shadow: none;
+  transform: scale(0.93);
+}
+
+.btn-aggiungi:focus-visible {
+  outline: none;
+  opacity: 1;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25);
+}
+
+/* ---------- TOAST ---------- */
+#toast {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-12px);
+  background: var(--text);
+  color: var(--bg-alt);
+  padding: 0.65rem 1.25rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s;
+  white-space: nowrap;
+}
+
+#toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* ---------- MOBILE: TABS ---------- */
+@media (max-width: 768px) {
+  body { font-size: 14px; }
+
+  h1 { font-size: 1.2rem; margin-top: 1.5rem; }
+
+  .settimana-wrapper { display: none; width: 100%; margin: 0; }
+  .settimana-wrapper.tab-attiva { display: block; }
+
+  .tabs-container {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 0 1rem 0.75rem;
+    scrollbar-width: none;
+    margin-bottom: 1rem;
+  }
+  .tabs-container::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    border-radius: 100px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    color: var(--text-muted);
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+
+  .tab-btn.attiva {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  .tab-btn.corrente:not(.attiva) {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* Card per giorno su mobile */
+  .container { display: block; box-shadow: none; border: none; background: transparent; }
+  .container thead { display: none; }
+  .container tbody { display: flex; flex-direction: column; gap: 12px; padding: 0 1rem; }
+  .container tr { display: block; background: var(--bg-alt); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .container.settimana-corrente tr { border-color: var(--border); }
+  .container.settimana-corrente { border: none; box-shadow: none; }
+
+  /* Prima cella = intestazione card */
+  .container td:first-child {
+    display: block;
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: left;
+    color: var(--text);
+    border-radius: 0;
+    white-space: normal;
+  }
+
+  /* Righe ora dentro la card */
+  .container td:not(:first-child) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 14px;
+    border-top: 1px solid var(--border);
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    text-align: left;
+    font-size: 0.85rem;
+  }
+
+  .container td:not(:first-child)::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    min-width: 52px;
+    flex-shrink: 0;
+  }
+
+  .container td.spazioprenotato,
+  .container td.orario-fisso,
+  .container td.dada {
+    background: transparent !important;
+  }
+
+  .container td.spazioprenotato::after,
+  .container td.orario-fisso::after,
+  .container td.dada::after {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .container td.spazioprenotato { color: var(--success); font-weight: 600; }
+  .container td.spazioprenotato::after { background: var(--success); }
+  .container td.orario-fisso { color: var(--text-muted); font-style: italic; }
+  .container td.orario-fisso::after { background: var(--border-strong); }
+  .container td.dada { color: var(--accent); font-weight: 600; }
+  .container td.dada::after { background: var(--accent); }
+
+  .btn-aggiungi {
+    margin-left: auto;
+    /* dimensioni e stile ereditati dal blocco base — già 28px */
+  }
+
+  .site-header { padding: 0 1rem; }
+  .site-header .logo span { display: none; }
+}
+
+@media (min-width: 769px) {
+  .tabs-container { display: none; }
+  .settimana-wrapper { display: none; }
+  .settimana-wrapper.tab-attiva { display: block; }
+}
+/* ---------- COLORE AMBRA (orario non definitivo, avvisi) ---------- */
+:root { --ambra: #d97706; }
+@media (prefers-color-scheme: dark) {
+  :root { --ambra: #fbbf24; }
+}
+
+.settimana-wrapper { position: relative; }
+
+/* ---------- ORARIO NON DEFINITIVO / INFO / FASCIA ---------- */
+.badge-provvisoria {
+  background: rgba(217, 119, 6, 0.14);
+  color: var(--ambra);
+  border: 1px solid rgba(217, 119, 6, 0.4);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  text-transform: uppercase;
+}
+
+.tab-btn.provvisoria { position: relative; }
+.tab-btn.provvisoria::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ambra);
+}
+
+.info-orario,
+.avviso-fascia {
+  width: 92%;
+  max-width: 980px;
+  margin: -1.25rem auto 1rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.avviso-fascia { margin-top: 0; margin-bottom: 1.5rem; }
+.avviso-fascia.chiuso { color: var(--ambra); font-weight: 600; }
+
+.btn-aggiungi:disabled,
+.btn-aggiungi:disabled:hover {
+  opacity: 0.2;
+  cursor: not-allowed;
+  background: transparent;
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+
+/* ---------- STATO DELLE SETTIMANE (deciso da btnscript.js in base all'orologio) ---------- */
+.settimana-wrapper.nascosta,
+.tab-btn.nascosta { display: none !important; }
+
+/* Etichetta senza badge: nessuno spazio vuoto */
+.settimana-label:empty { display: none; }
+
+.badge-prossima {
+  background: transparent;
+  color: var(--primary);
+  border: 1px solid var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  text-transform: uppercase;
+}
+
+.badge-passata {
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  text-transform: uppercase;
+}
+
+/* Settimana passata: attenuata e senza pulsanti "+" */
+.settimana-wrapper.passata .container { opacity: 0.55; }
+.settimana-wrapper.passata .btn-aggiungi { display: none; }
+.tab-btn.passata { opacity: 0.6; }
+
+/* ---------- LEGENDA ---------- */
+.legenda {
+  width: 92%;
+  max-width: 980px;
+  margin: -0.5rem auto 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.leg { display: inline-flex; align-items: center; gap: 7px; }
+.leg-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.leg-libero { background: var(--bg-alt); }
+.leg-prenotato { background: var(--success-light); border-color: var(--success); }
+.leg-fisso { background: var(--bg); }
+.leg-dada { background: var(--accent-light); border-color: var(--accent); }
+
+/* ---------- MOBILE: la barra delle settimane resta visibile durante lo scroll ---------- */
+/* Solo schermi stretti: su desktop .tabs-container è nascosto. */
+@media (max-width: 768px) {
+  .tabs-container {
+    position: sticky;
+    top: 60px;                         /* subito sotto .site-header (height: 60px, sticky) */
+    z-index: 90;                       /* sotto l'header (100) e sotto il toast (1000) */
+    background: var(--bg);             /* opaco: le card non si vedono passare sotto i pulsanti */
+    padding-top: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+/* ============================================================
+   VERSIONE DI PROVA — layout, barra delle settimane, tabella a 7 ore
+   ============================================================ */
+
+/* Colonna del giorno più stretta: le 7 ore dividono lo spazio rimasto */
+@media (min-width: 769px) {
+  .container th:first-child,
+  .container td:first-child { width: 104px; }
+}
+
+.v2-layout {
+  width: 92%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+.v2-principale { min-width: 0; }
+/* La larghezza la decide .v2-layout: la settimana la riempie (niente doppio 92%) */
+.v2-layout .settimana-wrapper { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+
+/* Avviso di versione di prova */
+.v2-prova {
+  width: 92%;
+  max-width: 980px;
+  margin: -1.25rem auto 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--ambra);
+}
+
+/* Barra: titolo della settimana, "Oggi" e frecce (solo desktop) */
+.v2-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.v2-titolo {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  line-height: 1.3;
+}
+.v2-comandi { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+.v2-btn {
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--bg-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  height: 32px;
+  padding: 0 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.v2-btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--primary); color: var(--primary); }
+.v2-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25); }
+.v2-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.v2-frecce { display: inline-flex; }
+.v2-frecce .v2-btn { width: 34px; padding: 0; font-size: 1.3rem; line-height: 1; padding-bottom: 2px; }
+.v2-frecce .v2-btn:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
+.v2-frecce .v2-btn:last-child { border-radius: 0 var(--radius-xs) var(--radius-xs) 0; margin-left: -1px; }
+
+/* Schermi medi: celle più compatte, così i cognomi lunghi non vanno a capo a metà parola */
+@media (min-width: 769px) and (max-width: 1000px) {
+  .container th:first-child,
+  .container td:first-child { width: 92px; padding-left: 0.7rem; }
+  .container td { padding: 0.75rem 0.25rem; }
+  .container th { padding-left: 0.2rem; padding-right: 0.2rem; letter-spacing: 0.02em; }
+  .spazioprenotato, .orario-fisso, .dada { font-size: 0.78rem; }
+}
+
+/* Etichetta con i badge della settimana, allineata a sinistra sotto la barra */
+.v2-layout .settimana-label { margin-bottom: 8px; }
+
+/* Mobile: nessuna barra (restano i tab di sempre) */
+@media (max-width: 768px) {
+  .v2-barra { display: none; }
+  .v2-prova { margin-top: 0; }
+  .v2-layout { width: 100%; max-width: none; }
+}
