@@ -247,27 +247,9 @@ h1 {
 /* hover sulle righe rimosso intenzionalmente */
 
 /* ---------- STATI CELLE ---------- */
-.spazioprenotato {
-  background: var(--success-light) !important;
-  color: var(--success);
-  font-weight: 600;
-  font-size: 0.82rem;
-}
-
-.orario-fisso {
-  background: var(--bg) !important;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  font-style: italic;
-}
-
-.dada {
-  background: var(--accent-light) !important;
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 0.82rem;
-  font-style: normal;
-}
+.spazioprenotato,
+.orario-fisso,
+.dada { font-size: 0.82rem; }
 
 /* ---------- PULSANTE "+" ---------- */
 .btn-aggiungi {
@@ -453,12 +435,12 @@ h1 {
     flex-shrink: 0;
   }
 
-  .container td.spazioprenotato { color: var(--success); font-weight: 600; }
-  .container td.spazioprenotato::after { background: var(--success); }
+  .container td.spazioprenotato { color: var(--slot-pren-testo); font-weight: 600; }
+  .container td.spazioprenotato::after { background: var(--slot-pren-bordo); }
   .container td.orario-fisso { color: var(--text-muted); font-style: italic; }
-  .container td.orario-fisso::after { background: var(--border-strong); }
-  .container td.dada { color: var(--accent); font-weight: 600; }
-  .container td.dada::after { background: var(--accent); }
+  .container td.orario-fisso::after { background: var(--slot-fisso-bordo); }
+  .container td.dada { color: var(--slot-dada-testo); font-weight: 600; }
+  .container td.dada::after { background: var(--slot-dada-bordo); }
 
   .btn-aggiungi {
     margin-left: auto;
@@ -590,9 +572,9 @@ h1 {
   flex-shrink: 0;
 }
 .leg-libero { background: var(--bg-alt); }
-.leg-prenotato { background: var(--success-light); border-color: var(--success); }
-.leg-fisso { background: var(--bg); }
-.leg-dada { background: var(--accent-light); border-color: var(--accent); }
+.leg-prenotato { background: var(--slot-pren-bg); border-color: var(--slot-pren-bordo); }
+.leg-fisso { background: var(--slot-fisso-bg); border-color: var(--slot-fisso-bordo); }
+.leg-dada { background: var(--slot-dada-bg); border-color: var(--slot-dada-bordo); }
 
 /* ---------- MOBILE: la barra delle settimane resta visibile durante lo scroll ---------- */
 /* Solo schermi stretti: su desktop .tabs-container è nascosto. */
@@ -621,6 +603,7 @@ h1 {
   width: 92%;
   max-width: 980px;
   margin: 0 auto;
+  position: relative;
 }
 .v2-principale { min-width: 0; }
 /* La larghezza la decide .v2-layout: la settimana la riempie (niente doppio 92%) */
@@ -696,3 +679,204 @@ h1 {
   .v2-prova { margin-top: 0; }
   .v2-layout { width: 100%; max-width: none; }
 }
+
+/* ============================================================
+   PALETTE DEGLI SLOT (ispirata allo screenshot di riferimento)
+   ============================================================ */
+:root {
+  --slot-pren-bg: #dbeafe;   --slot-pren-bordo: #60a5fa;  --slot-pren-testo: #1e40af;   /* prenotato: blu */
+  --slot-fisso-bg: #e5e7eb;  --slot-fisso-bordo: #6b7280; --slot-fisso-testo: #374151;   /* orario fisso: grigio */
+  --slot-dada-bg: #fce7f3;   --slot-dada-bordo: #f472b6;  --slot-dada-testo: #be185d;    /* DADA: rosa */
+  --linea-ora: #e11d48;
+  --evidenzia-riga: rgba(26, 86, 219, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --slot-pren-bg: #1e3a5f;   --slot-pren-bordo: #4f86f7;  --slot-pren-testo: #bfdbfe;
+    --slot-fisso-bg: #334155;  --slot-fisso-bordo: #94a3b8; --slot-fisso-testo: #e2e8f0;
+    --slot-dada-bg: #4c1d3a;   --slot-dada-bordo: #f472b6;  --slot-dada-testo: #fbcfe8;
+    --linea-ora: #fb7185;
+    --evidenzia-riga: rgba(79, 134, 247, 0.14);
+  }
+}
+
+/* Mobile: lo slot resta testo semplice dentro la riga (i colori li dà la cella, come prima) */
+.slot { display: inline; }
+.slot i { display: none; }
+
+@media (min-width: 769px) {
+  /* La cella non è più colorata: il colore sta nel rettangolo (slot) */
+  td.spazioprenotato,
+  td.orario-fisso,
+  td.dada { background: transparent !important; padding: 5px; }
+
+  .slot {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 46px;
+    padding: 6px 9px;
+    border: 1px solid;
+    border-radius: 7px;
+    text-align: left;
+    font-size: 0.8rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .slot i { display: inline-block; flex-shrink: 0; font-size: 0.72rem; opacity: 0.85; }
+  .slot span { min-width: 0; }
+
+  .slot-prenotato { background: var(--slot-pren-bg);  border-color: var(--slot-pren-bordo);  color: var(--slot-pren-testo);  font-weight: 600; }
+  .slot-fisso     { background: var(--slot-fisso-bg); border-color: var(--slot-fisso-bordo); color: var(--slot-fisso-testo); font-weight: 500; }
+  .slot-dada      { background: var(--slot-dada-bg);  border-color: var(--slot-dada-bordo);  color: var(--slot-dada-testo);  font-weight: 600; }
+
+  /* Riga del giorno scelto nel calendario */
+  .container tr.evidenziato { background: var(--evidenzia-riga); }
+  .container tr.evidenziato td:first-child {
+    background: var(--primary-light);
+    color: var(--primary);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+}
+
+/* Sotto 1280 px le colonne sono strette: si toglie l'icona per lasciare spazio ai cognomi */
+@media (min-width: 769px) and (max-width: 1279px) {
+  .slot i { display: none; }
+}
+
+/* ============================================================
+   INTESTAZIONE CON GLI ORARI E LINEA DELL'ORA CORRENTE
+   ============================================================ */
+.v2-orario {
+  display: block;
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-light);
+}
+
+.v2-linea {
+  display: none;
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--linea-ora);
+  border-radius: 1px;
+  pointer-events: none;
+  z-index: 6;
+}
+.v2-linea.visibile { display: block; }
+.v2-linea::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: -5px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid var(--linea-ora);
+}
+@media (max-width: 768px) {
+  .v2-linea { display: none !important; }
+}
+
+/* ============================================================
+   PANNELLO LATERALE CON IL MINI-CALENDARIO
+   ============================================================ */
+@media (min-width: 1180px) {
+  .v2-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    width: 94%;
+    max-width: 1300px;
+  }
+  .v2-principale { flex: 1 1 auto; }
+  .v2-laterale { flex: 0 0 248px; }
+  .v2-cal-apri { display: none; }
+}
+
+/* Schermi medi: il calendario si apre sotto il pulsante "Calendario" */
+@media (min-width: 769px) and (max-width: 1179px) {
+  .v2-laterale { display: none; position: absolute; top: 46px; right: 0; z-index: 60; width: 272px; }
+  .v2-laterale.aperto { display: block; }
+  .v2-laterale .v2-cal { box-shadow: var(--shadow-lg); }
+}
+
+@media (max-width: 768px) {
+  .v2-laterale, .v2-cal-apri { display: none; }
+}
+
+.v2-cal {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 14px 12px 12px;
+}
+
+.v2-cal-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  margin-bottom: 8px;
+}
+.v2-cal-titolo { font-size: 0.95rem; font-weight: 600; color: var(--primary); }
+
+.v2-cal-nav { display: flex; gap: 2px; }
+.v2-cal-nav button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding-bottom: 2px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.v2-cal-nav button:hover:not(:disabled) { background: var(--primary-light); color: var(--primary); }
+.v2-cal-nav button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25); }
+.v2-cal-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.v2-cal-sett,
+.v2-cal-griglia { display: grid; grid-template-columns: repeat(7, 1fr); }
+.v2-cal-sett { margin-bottom: 4px; }
+.v2-cal-sett span {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-light);
+  padding: 2px 0;
+}
+
+/* Fascia chiara sulla settimana mostrata nella tabella */
+.v2-cal-cella { display: flex; justify-content: center; padding: 1px 0; }
+.v2-cal-cella.banda { background: var(--primary-light); }
+.v2-cal-cella.banda:nth-child(7n + 1) { border-radius: 16px 0 0 16px; }
+.v2-cal-cella.banda:nth-child(7n) { border-radius: 0 16px 16px 0; }
+
+.v2-cal-giorno {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.v2-cal-giorno:hover:not(:disabled):not(.selezionato) { background: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--primary); }
+.v2-cal-giorno:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.35); }
+.v2-cal-giorno.altro-mese { color: var(--text-light); }
+.v2-cal-giorno.oggi { color: var(--primary); font-weight: 700; }
+.v2-cal-giorno.selezionato { background: var(--primary); color: #fff; font-weight: 700; }
+.v2-cal-giorno:disabled { opacity: 0.3; cursor: default; }

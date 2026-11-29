@@ -6,7 +6,8 @@
  */
 
 // VERSIONE DI PROVA (labmultiv2.html). Copia autonoma di btnscript.js: non dipende da btnscript.js.
-// Differenze: una sola settimana visibile con frecce e "Oggi" (desktop), 7ª ora come le altre ore.
+// Differenze: una sola settimana visibile con frecce e "Oggi" (desktop), 7ª ora come le altre ore,
+// mini-calendario laterale, linea dell'ora corrente al posto delle strisce di avanzamento.
 
 (function () {
 
@@ -482,6 +483,8 @@
     }
     prec.disabled = i <= 0;
     succ.disabled = i < 0 || i >= visibili.length - 1;
+    aggiornaCalendario();
+    if (window.aggiornaLineaOra) window.aggiornaLineaOra();
   }
 
   function vaiSettimana(delta) {
@@ -498,13 +501,186 @@
   // altrimenti quella di base (nel weekend è la prossima settimana).
   function vaiOggi() {
     var oggi = adessoRoma().slice(0, 10);
+    selezionatoIso = oggi; // "Oggi" riporta anche la selezione del calendario sul giorno di oggi
+    var trovata = settimanaDelGiorno(oggi);
+    if (trovata) mostraTab(numeroSettimana(trovata));
+    else if (settimanaDefault !== null) mostraTab(settimanaDefault);
+    aggiornaBarra();
+  }
+
+  // ---------------------------------------------------------------------------
+  // MINI-CALENDARIO LATERALE
+  //   - il giorno scelto è evidenziato nel calendario e, nella tabella, la sua riga
+  //   - un clic su un giorno mostra la settimana che lo contiene (solo giorni delle settimane disponibili)
+  //   - la fascia chiara nel calendario segna la settimana mostrata
+  //   - sotto 1180 px il pannello si apre dal pulsante "Calendario"
+  // ---------------------------------------------------------------------------
+  var MESI_LUNGHI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+                     'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+  var selezionatoIso = null;     // data scelta ("YYYY-MM-DD"); all'apertura è oggi
+  var meseCorrente = null;       // mese mostrato nel calendario: {a: anno, m: 0-11}
+  var ultimaSettimanaCal = null; // per spostare il calendario sul mese giusto quando cambia la settimana
+  var ultimaFirmaCal = '';       // evita di ridisegnare se nulla è cambiato
+  var daFocalizzare = null;      // giorno su cui rimettere il focus dopo il ridisegno
+
+  function isoDaMs(ms) {
+    var d = new Date(ms);
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+
+  function dataTesto(iso) {
+    var p = iso.split('-');
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
+
+  // Primo lunedì e ultima domenica coperti dalle settimane visibili
+  function intervalloDisponibile() {
+    var v = settimaneVisibili();
+    if (!v.length) return null;
+    var primo = v[0].getAttribute('data-lunedi');
+    var ultimo = v[v.length - 1].getAttribute('data-lunedi');
+    if (!primo || !ultimo) return null;
+    return { da: primo, a: isoPiuGiorni(ultimo, 6) };
+  }
+
+  function settimanaDelGiorno(iso) {
     var trovata = null;
     settimaneVisibili().forEach(function (w) {
       var lun = w.getAttribute('data-lunedi');
-      if (lun && lun <= oggi && oggi <= isoPiuGiorni(lun, 6)) trovata = w;
+      if (lun && lun <= iso && iso <= isoPiuGiorni(lun, 6)) trovata = w;
     });
-    if (trovata) mostraTab(numeroSettimana(trovata));
-    else if (settimanaDefault !== null) mostraTab(settimanaDefault);
+    return trovata;
+  }
+
+  function evidenziaRiga() {
+    document.querySelectorAll('tr.evidenziato').forEach(function (r) { r.classList.remove('evidenziato'); });
+    if (!selezionatoIso) return;
+    var cella = document.querySelector('td[slotdata="' + dataTesto(selezionatoIso) + '"]');
+    var riga = cella && cella.closest('tr');
+    if (riga) riga.classList.add('evidenziato'); // sabato e domenica non hanno una riga: nessuna evidenziazione
+  }
+
+  function indiceMese(a, m) { return a * 12 + m; }
+
+  function renderCalendario() {
+    var griglia = document.getElementById('v2-cal-griglia');
+    var titolo = document.getElementById('v2-cal-titolo');
+    var prec = document.getElementById('v2-cal-prec');
+    var succ = document.getElementById('v2-cal-succ');
+    if (!griglia || !titolo || !meseCorrente) return;
+
+    var oggi = adessoRoma().slice(0, 10);
+    var intervallo = intervalloDisponibile();
+    var attiva = document.querySelector('.settimana-wrapper.tab-attiva');
+    var lunAttiva = attiva ? attiva.getAttribute('data-lunedi') : null;
+    var domAttiva = lunAttiva ? isoPiuGiorni(lunAttiva, 6) : null;
+
+    // Se la tastiera era su un giorno, dopo il ridisegno il focus ci ritorna
+    var focus = daFocalizzare;
+    daFocalizzare = null;
+    if (!focus && document.activeElement && griglia.contains(document.activeElement)) {
+      focus = document.activeElement.getAttribute('data-iso');
+    }
+
+    titolo.textContent = MESI_LUNGHI[meseCorrente.m] + ' ' + meseCorrente.a;
+
+    var primoMs = Date.UTC(meseCorrente.a, meseCorrente.m, 1);
+    var scarto = (new Date(primoMs).getUTCDay() + 6) % 7; // le settimane iniziano di lunedì
+    var inizio = isoDaMs(primoMs - scarto * 86400000);
+
+    griglia.textContent = '';
+    for (var i = 0; i < 42; i++) {
+      var iso = isoPiuGiorni(inizio, i);
+      var p = iso.split('-');
+      var giorno = +p[2], mese = +p[1] - 1;
+
+      var cella = document.createElement('div');
+      cella.className = 'v2-cal-cella';
+      if (lunAttiva && iso >= lunAttiva && iso <= domAttiva) cella.classList.add('banda');
+
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'v2-cal-giorno';
+      b.setAttribute('data-iso', iso);
+      b.textContent = String(giorno);
+      b.setAttribute('aria-label', giorno + ' ' + MESI_LUNGHI[mese].toLowerCase() + ' ' + p[0]);
+      if (mese !== meseCorrente.m) b.classList.add('altro-mese');
+      if (iso === oggi) { b.classList.add('oggi'); b.setAttribute('aria-current', 'date'); }
+      if (iso === selezionatoIso) { b.classList.add('selezionato'); b.setAttribute('aria-pressed', 'true'); }
+      if (!intervallo || iso < intervallo.da || iso > intervallo.a) b.disabled = true;
+
+      cella.appendChild(b);
+      griglia.appendChild(cella);
+    }
+
+    // Le frecce del mese non portano fuori dalle settimane disponibili
+    if (prec && succ) {
+      if (!intervallo) {
+        prec.disabled = true; succ.disabled = true;
+      } else {
+        var da = intervallo.da.split('-'), a = intervallo.a.split('-');
+        var cur = indiceMese(meseCorrente.a, meseCorrente.m);
+        prec.disabled = cur <= indiceMese(+da[0], +da[1] - 1);
+        succ.disabled = cur >= indiceMese(+a[0], +a[1] - 1);
+      }
+    }
+
+    if (focus) {
+      var target = griglia.querySelector('[data-iso="' + focus + '"]');
+      if (target && !target.disabled) target.focus();
+    }
+  }
+
+  function aggiornaCalendario() {
+    if (!document.getElementById('v2-cal-griglia')) return;
+    var oggi = adessoRoma().slice(0, 10);
+    if (selezionatoIso === null) selezionatoIso = oggi;
+
+    var attiva = document.querySelector('.settimana-wrapper.tab-attiva');
+    var chiave = attiva ? attiva.id : null;
+    if (chiave !== ultimaSettimanaCal || !meseCorrente) {
+      ultimaSettimanaCal = chiave;
+      var lun = attiva && attiva.getAttribute('data-lunedi');
+      // Il mese mostrato è quello del giorno scelto, se cade nella settimana visibile (così non appare
+      // in grigio tra i giorni "dell'altro mese"); altrimenti quello del mercoledì della settimana.
+      var dentro = lun && selezionatoIso >= lun && selezionatoIso <= isoPiuGiorni(lun, 6);
+      var riferimento = (dentro ? selezionatoIso : (lun ? isoPiuGiorni(lun, 2) : oggi)).split('-');
+      meseCorrente = { a: +riferimento[0], m: +riferimento[1] - 1 };
+    }
+
+    evidenziaRiga();
+
+    var intervallo = intervalloDisponibile();
+    var firma = [meseCorrente.a, meseCorrente.m, selezionatoIso, oggi, chiave,
+                 intervallo ? intervallo.da + intervallo.a : ''].join('|');
+    if (firma === ultimaFirmaCal) return;
+    ultimaFirmaCal = firma;
+    renderCalendario();
+  }
+
+  function selezionaGiorno(iso) {
+    var w = settimanaDelGiorno(iso);
+    if (!w) return;
+    selezionatoIso = iso;
+    daFocalizzare = iso;
+    mostraTab(numeroSettimana(w)); // aggiorna barra, calendario, riga evidenziata e linea
+    aggiornaBarra();               // se la settimana era già quella mostrata, mostraTab non cambia nulla: si aggiorna comunque
+    impostaCalendarioAperto(false);
+  }
+
+  function cambiaMese(delta) {
+    if (!meseCorrente) return;
+    var idx = indiceMese(meseCorrente.a, meseCorrente.m) + delta;
+    meseCorrente = { a: Math.floor(idx / 12), m: ((idx % 12) + 12) % 12 };
+    aggiornaCalendario();
+  }
+
+  // Sotto 1180 px il pannello è un popover aperto dal pulsante "Calendario"
+  function impostaCalendarioAperto(aperto) {
+    var pannello = document.getElementById('v2-laterale');
+    var pulsante = document.getElementById('v2-cal-apri');
+    if (pannello) pannello.classList.toggle('aperto', aperto);
+    if (pulsante) pulsante.setAttribute('aria-expanded', aperto ? 'true' : 'false');
   }
 
   window.aggiornaBarraSettimane = aggiornaBarra;
@@ -516,6 +692,36 @@
     if (prec) prec.addEventListener('click', function () { vaiSettimana(-1); });
     if (succ) succ.addEventListener('click', function () { vaiSettimana(1); });
     if (oggi) oggi.addEventListener('click', vaiOggi);
+
+    var griglia = document.getElementById('v2-cal-griglia');
+    if (griglia) {
+      griglia.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('.v2-cal-giorno') : null;
+        if (!b || b.disabled) return;
+        selezionaGiorno(b.getAttribute('data-iso'));
+      });
+    }
+    var mPrec = document.getElementById('v2-cal-prec');
+    var mSucc = document.getElementById('v2-cal-succ');
+    if (mPrec) mPrec.addEventListener('click', function () { cambiaMese(-1); });
+    if (mSucc) mSucc.addEventListener('click', function () { cambiaMese(1); });
+
+    var apri = document.getElementById('v2-cal-apri');
+    var pannello = document.getElementById('v2-laterale');
+    if (apri && pannello) {
+      apri.addEventListener('click', function () { impostaCalendarioAperto(!pannello.classList.contains('aperto')); });
+      document.addEventListener('click', function (e) {
+        if (!pannello.classList.contains('aperto')) return;
+        if (pannello.contains(e.target) || apri.contains(e.target)) return;
+        impostaCalendarioAperto(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && pannello.classList.contains('aperto')) {
+          impostaCalendarioAperto(false);
+          apri.focus();
+        }
+      });
+    }
   })();
 
   aggiornaStato();
@@ -523,6 +729,7 @@
 
   // Esporta globalmente
   window.btnprenota = btnprenota;
+  window.v2AdessoRoma = adessoRoma;
 
 })();
 
@@ -553,34 +760,23 @@ function mostraTab(numero) {
 }
 
 // ---------------------------------------------------------------------------
-// BARRA DI PROGRESSO ORARIA
-// Colora le celle del giorno corrente in base all'ora attuale.
+// LINEA DELL'ORA CORRENTE (solo desktop, solo settimana corrente) + orari nell'intestazione
 //
 // Scansione oraria:
-//   1ª  08:00 – 08:50  (50 min)
-//   2ª  08:50 – 09:45  (55 min)
-//   --- ricreazione 09:45 – 09:55 ---
-//   3ª  09:55 – 10:50  (55 min)
-//   4ª  10:50 – 11:45  (55 min)
+//   1ª  08:00 – 08:50     5ª  11:55 – 12:50
+//   2ª  08:50 – 09:45     6ª  12:50 – 13:40
+//   --- ricreazione 09:45 – 09:55 ---     7ª  13:40 – 14:30
+//   3ª  09:55 – 10:50
+//   4ª  10:50 – 11:45
 //   --- ricreazione 11:45 – 11:55 ---
-//   5ª  11:55 – 12:50  (55 min)
-//   6ª  12:50 – 13:40  (50 min)
 //
-// Logica:
-//   - Prima delle 08:00: nessun effetto
-//   - Ora passata: cella colorata al 100%
-//   - Ora in corso: cella colorata proporzionalmente ai minuti trascorsi
-//   - Ora futura: nessun effetto
-//   - Dopo le 13:40: tutte le celle al 100%
-//
-// Tecnica: background-image con linear-gradient sovrapposto al colore
-// esistente della cella, così spazioprenotato/dada/orario-fisso restano
-// leggibili. L'attributo slotdata sulla cella viene confrontato con la
-// data odierna per agire solo sulla riga del giorno corrente.
+// La linea attraversa tutta la tabella. Dentro un'ora si sposta in proporzione ai minuti trascorsi;
+// durante la ricreazione resta sul confine tra le due ore. Prima delle 08:00 e dopo le 14:30 non c'è.
+// Si usa l'ora di Roma, come il resto della pagina.
 // ---------------------------------------------------------------------------
 (function () {
 
-  // Slot orari: [oraInizio, minutoInizio, oraFine, minutoFine]
+  // [oraInizio, minutoInizio, oraFine, minutoFine]
   var SLOT = [
     [8,  0,  8,  50],  // 1ª ora
     [8,  50, 9,  45],  // 2ª ora
@@ -588,117 +784,77 @@ function mostraTab(numero) {
     [10, 50, 11, 45],  // 4ª ora
     [11, 55, 12, 50],  // 5ª ora (dopo ricreazione)
     [12, 50, 13, 40],  // 6ª ora
-    [13, 40, 14, 30],  // 7ª ora
+    [13, 40, 14, 30]   // 7ª ora
   ];
 
-  // Colori della striscia sul fondo della cella
-  var COLORE_PASSATO = '#94a3b8';  // grigio-blu, ora completamente passata
-  var COLORE_INCORSO = '#1a56db';  // blu primario, ora in corso
+  function min(h, m) { return h * 60 + m; }
+  function p2(n) { return String(n).padStart(2, '0'); }
 
-  /**
-   * Restituisce la data odierna formattata "dd/MM/yyyy"
-   */
-  function oggiFormattato() {
-    var d = new Date();
-    var dd = String(d.getDate()).padStart(2, '0');
-    var mm = String(d.getMonth() + 1).padStart(2, '0');
-    var yyyy = d.getFullYear();
-    return dd + '/' + mm + '/' + yyyy;
-  }
-
-  /**
-   * Calcola i minuti dall'inizio della giornata per un orario hh:mm
-   */
-  function toMinuti(h, m) { return h * 60 + m; }
-
-  /**
-   * Applica la striscia di avanzamento sul fondo della cella.
-   * Usa un <div> assoluto largo pct% — completamente indipendente
-   * dal background della cella, visibile su qualsiasi colore di sfondo.
-   */
-  // Id univoco della barra: la 7ª ora ha due versioni (mobile e desktop)
-  function idBarra(cella) {
-    return 'barra-ora-' + cella.getAttribute('slotora') + '-' +
-      cella.getAttribute('slotdata').replace(/\//g, '');
-  }
-
-  function applicaStriscia(cella, pct, incorso) {
-    if (window.getComputedStyle(cella).position === 'static') {
-      cella.style.position = 'relative';
-    }
-
-    var id = idBarra(cella);
-    var barra = document.getElementById(id);
-    if (!barra) {
-      barra = document.createElement('div');
-      barra.id = id;
-      barra.style.cssText = [
-        'position:absolute',
-        'bottom:0',
-        'left:0',
-        'height:3px',
-        'border-radius:0 2px 2px 0',
-        'transition:width 0.6s ease, background-color 0.3s ease',
-        'pointer-events:none',
-        'z-index:1',
-      ].join(';');
-      cella.appendChild(barra);
-    }
-    barra.style.width = Math.min(pct, 100) + '%';
-
-    barra.style.backgroundColor = incorso ? COLORE_INCORSO : COLORE_PASSATO;
-
-    cella.style.backgroundImage = '';
-  }
-
-  function rimuoviStriscia(cella) {
-    cella.style.backgroundImage = '';
-    var barra = document.getElementById(idBarra(cella));
-    if (barra) barra.style.width = '0';
-  }
-
-  /**
-   * Aggiorna tutte le celle della tabella per il giorno corrente.
-   * Viene chiamata subito al caricamento e poi ogni 60 secondi.
-   */
-  function aggiorna() {
-    var oggi = oggiFormattato();
-    var adesso = new Date();
-    var minutiAdesso = toMinuti(adesso.getHours(), adesso.getMinutes());
-
-    // Seleziona tutte le celle con attributo slotdata uguale a oggi
-    var celle = document.querySelectorAll('td[slotdata="' + oggi + '"]');
-    if (celle.length === 0) return; // giorno non presente nella pagina (weekend, fuori range)
-
-    celle.forEach(function (cella) {
-      var ora = parseInt(cella.getAttribute('slotora'), 10);
-      if (!ora || ora < 1 || ora > 7) return;
-
-      var slot       = SLOT[ora - 1];
-      var inizioMin  = toMinuti(slot[0], slot[1]);
-      var fineMin    = toMinuti(slot[2], slot[3]);
-      var durataMin  = fineMin - inizioMin;
-
-      if (minutiAdesso < inizioMin) {
-        // Ora futura: nessun effetto
-        rimuoviStriscia(cella);
-      } else if (minutiAdesso >= fineMin) {
-        // Ora completamente passata: 100%
-        applicaStriscia(cella, 100, false);
-      } else {
-        // Ora in corso: percentuale proporzionale ai minuti trascorsi
-        var trascorsi = minutiAdesso - inizioMin;
-        var pct = Math.round((trascorsi / durataMin) * 100);
-        applicaStriscia(cella, pct, true);
+  // Orari sotto "1ª ora", "2ª ora", ...
+  function scriviOrariIntestazione() {
+    document.querySelectorAll('.container thead tr.intestazioni-ore').forEach(function (tr) {
+      var ths = tr.querySelectorAll('th');
+      for (var i = 1; i < ths.length && i <= SLOT.length; i++) {
+        if (ths[i].querySelector('.v2-orario')) continue;
+        var s = SLOT[i - 1];
+        var span = document.createElement('span');
+        span.className = 'v2-orario';
+        span.textContent = p2(s[0]) + ':' + p2(s[1]) + '–' + p2(s[2]) + ':' + p2(s[3]);
+        ths[i].appendChild(span);
       }
     });
   }
 
-  // Piccolo delay per garantire che il DOM sia completamente renderizzato
-  // prima della prima esecuzione, poi aggiornamento ogni 60 secondi.
-  setTimeout(function() {
-    aggiorna();
-    setInterval(aggiorna, 60000);
-  }, 300);
+  // In quale colonna e a che punto della colonna (0..1) cade un orario; null fuori dalla giornata
+  function posizione(minuti) {
+    for (var i = 0; i < SLOT.length; i++) {
+      var ini = min(SLOT[i][0], SLOT[i][1]);
+      var fin = min(SLOT[i][2], SLOT[i][3]);
+      if (minuti >= ini && minuti < fin) return { colonna: i, frazione: (minuti - ini) / (fin - ini) };
+      if (i < SLOT.length - 1) {
+        var prossimo = min(SLOT[i + 1][0], SLOT[i + 1][1]);
+        if (minuti >= fin && minuti < prossimo) return { colonna: i, frazione: 1 }; // ricreazione: sul confine
+      }
+    }
+    return null;
+  }
+
+  var linea = null;
+
+  function nascondi() { if (linea) linea.classList.remove('visibile'); }
+
+  function aggiornaLinea() {
+    if (!linea) {
+      linea = document.createElement('div');
+      linea.id = 'v2-linea';
+      linea.className = 'v2-linea';
+      linea.setAttribute('aria-hidden', 'true');
+    }
+    var attiva = document.querySelector('.settimana-wrapper.tab-attiva');
+    var tabella = attiva ? attiva.querySelector('table.container.settimana-corrente') : null;
+    if (!tabella || !window.matchMedia('(min-width: 769px)').matches || !window.v2AdessoRoma) { nascondi(); return; }
+
+    var a = window.v2AdessoRoma(); // "YYYY-MM-DDTHH:MM"
+    var pos = posizione(+a.slice(11, 13) * 60 + +a.slice(14, 16));
+    var intestazione = tabella.querySelectorAll('thead th')[pos ? pos.colonna + 1 : 0];
+    if (!pos || !intestazione) { nascondi(); return; }
+
+    if (linea.parentNode !== attiva) attiva.appendChild(linea);
+    var rW = attiva.getBoundingClientRect();
+    var rT = tabella.getBoundingClientRect();
+    var rH = intestazione.getBoundingClientRect();
+    linea.style.left   = (rH.left - rW.left + pos.frazione * rH.width) + 'px';
+    linea.style.top    = (rT.top - rW.top) + 'px';
+    linea.style.height = rT.height + 'px';
+    linea.classList.add('visibile');
+  }
+
+  window.aggiornaLineaOra = aggiornaLinea;
+  window.addEventListener('resize', aggiornaLinea);
+  window.addEventListener('load', aggiornaLinea);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(aggiornaLinea);
+
+  scriviOrariIntestazione();
+  aggiornaLinea();
 
 })();
