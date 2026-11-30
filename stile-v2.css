@@ -600,24 +600,12 @@ h1 {
 }
 
 .v2-layout {
-  width: 92%;
-  max-width: 980px;
-  margin: 0 auto;
+  margin: 0 2rem;   /* come l'header del sito: tutto parte dallo stesso bordo; nessun limite di larghezza */
   position: relative;
 }
 .v2-principale { min-width: 0; }
 /* La larghezza la decide .v2-layout: la settimana la riempie (niente doppio 92%) */
 .v2-layout .settimana-wrapper { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
-
-/* Avviso di versione di prova */
-.v2-prova {
-  width: 92%;
-  max-width: 980px;
-  margin: -1.25rem auto 1rem;
-  text-align: center;
-  font-size: 0.8rem;
-  color: var(--ambra);
-}
 
 /* Barra: titolo della settimana, "Oggi" e frecce (solo desktop) */
 .v2-barra {
@@ -676,8 +664,7 @@ h1 {
 /* Mobile: nessuna barra (restano i tab di sempre) */
 @media (max-width: 768px) {
   .v2-barra { display: none; }
-  .v2-prova { margin-top: 0; }
-  .v2-layout { width: 100%; max-width: none; }
+  .v2-layout { margin: 0; }
 }
 
 /* ============================================================
@@ -789,18 +776,19 @@ h1 {
   .v2-layout {
     display: flex;
     align-items: flex-start;
-    gap: 24px;
-    width: 94%;
-    max-width: 1300px;
+    gap: 28px;
   }
   .v2-principale { flex: 1 1 auto; }
-  .v2-laterale { flex: 0 0 248px; }
+  .v2-laterale { flex: 0 0 280px; }
   .v2-cal-apri { display: none; }
+}
+@media (min-width: 1700px) {
+  .v2-laterale { flex-basis: 320px; }
 }
 
 /* Schermi medi: il calendario si apre sotto il pulsante "Calendario" */
 @media (min-width: 769px) and (max-width: 1179px) {
-  .v2-laterale { display: none; position: absolute; top: 46px; right: 0; z-index: 60; width: 272px; }
+  .v2-laterale { display: none; position: absolute; top: 150px; right: 0; z-index: 60; width: 272px; }
   .v2-laterale.aperto { display: block; }
   .v2-laterale .v2-cal { box-shadow: var(--shadow-lg); }
 }
@@ -860,7 +848,7 @@ h1 {
 .v2-cal-cella { display: flex; justify-content: center; padding: 1px 0; }
 .v2-cal-cella.banda { background: var(--primary-light); }
 .v2-cal-cella.banda:nth-child(7n + 1) { border-radius: 16px 0 0 16px; }
-.v2-cal-cella.banda:nth-child(7n) { border-radius: 0 16px 16px 0; }
+.v2-cal-cella.banda:nth-child(7n + 5) { border-radius: 0 16px 16px 0; }
 
 .v2-cal-giorno {
   width: 30px;
@@ -878,5 +866,122 @@ h1 {
 .v2-cal-giorno:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.35); }
 .v2-cal-giorno.altro-mese { color: var(--text-light); }
 .v2-cal-giorno.oggi { color: var(--primary); font-weight: 700; }
-.v2-cal-giorno.selezionato { background: var(--primary); color: #fff; font-weight: 700; }
+.v2-cal-giorno.selezionato { background: var(--cal-selezionato); color: #fff; font-weight: 700; }
 .v2-cal-giorno:disabled { opacity: 0.3; cursor: default; }
+
+/* ============================================================
+   INTESTAZIONE IN COLONNE, LEGENDA, TABELLA FERMA
+   ============================================================ */
+:root { --cal-selezionato: var(--primary); }
+@media (prefers-color-scheme: dark) {
+  :root { --cal-selezionato: #2f5fd0; }   /* bianco su questo blu: contrasto 5,7:1 */
+}
+
+.v2-cal-giorno.oggi:disabled { opacity: 0.6; }   /* oggi nel weekend: visibile ma non selezionabile */
+
+/* Intestazione: titolo e stato, poi righe "etichetta | testo" su due colonne fisse */
+.v2-intestazione { margin: 1.75rem 0 1.25rem; }
+.v2-titolo-pagina { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.v2-intestazione h1 { text-align: left; margin: 0; font-size: 1.6rem; }
+.v2-sottotitolo { font-size: 0.85rem; color: var(--text-muted); margin: 4px 0 14px; }
+
+.v2-info { display: flex; flex-direction: column; gap: 7px; margin: 0; font-size: 0.86rem; }
+.v2-riga { display: grid; grid-template-columns: 140px 1fr; column-gap: 12px; align-items: baseline; }
+.v2-riga dt { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-muted); }
+.v2-riga dt i { width: 14px; text-align: center; font-size: 0.8rem; }
+.v2-riga dd { margin: 0; color: var(--text); }
+.v2-riga dd .badge-provvisoria,
+.v2-riga dd .v2-badge { margin-left: 8px; vertical-align: 1px; }
+.v2-fascia.chiuso { color: var(--ambra); font-weight: 600; }
+.v2-riga-avviso dt,
+.v2-riga-avviso dd { color: var(--ambra); }
+.v2-riga-avviso dd { font-weight: 600; }
+
+.v2-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 100px;
+  text-transform: uppercase;
+}
+.v2-badge-ok {
+  background: var(--success-light);
+  color: var(--success);
+  border: 1px solid rgba(14, 159, 110, 0.35);
+}
+
+/* Legenda: riga orizzontale sotto l'intestazione; da 1180 px diventa un elenco nel pannello laterale */
+.v2-legenda-pannello { display: none; }
+
+@media (min-width: 769px) {
+  .v2-intestazione .legenda { width: auto; margin: 14px 0 0; justify-content: flex-start; }
+}
+@media (min-width: 1180px) {
+  .v2-laterale { margin-top: 1.75rem; }   /* alla stessa altezza del titolo (stesso margine di .v2-intestazione) */
+  .v2-intestazione .legenda { display: none; }
+  .v2-legenda-pannello {
+    display: block;
+    margin-top: 14px;
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 14px 16px;
+  }
+  .v2-legenda-titolo {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 10px;
+  }
+  .v2-legenda-elenco { display: flex; flex-direction: column; gap: 10px; font-size: 0.84rem; color: var(--text); }
+}
+
+/* Mobile: l'intestazione resta come prima (testo centrato, righe in sequenza, etichette in linea) */
+@media (max-width: 768px) {
+  .v2-intestazione { width: 92%; margin: 0 auto 1rem; text-align: center; }
+  .v2-titolo-pagina { justify-content: center; }
+  .v2-intestazione h1 { text-align: center; margin: 2rem 0 0.25rem; font-size: 1.5rem; }
+  .v2-sottotitolo { margin: 0 0 1rem; }
+  .v2-info { gap: 4px; font-size: 0.82rem; }
+  .v2-riga { display: block; }
+  .v2-riga dt { display: inline; }
+  .v2-riga dt span::after { content: ':'; margin-right: 4px; }   /* "Orario: …", "Prenotazioni: …" */
+  .v2-riga-avviso dt span { display: none; }                      /* l'avviso ha già "Rettifica dell'orario" in grassetto */
+  .v2-riga dt i { display: inline-block; margin-right: 6px; }
+  .v2-riga dd { display: inline; }
+  .v2-intestazione .legenda { width: 100%; margin: 14px 0 0; }
+}
+
+/* Barra delle settimane: titolo + riga dei badge (altezza fissa) a sinistra, comandi a destra.
+   La barra ha sempre la stessa altezza, con o senza badge: la tabella non si sposta cambiando settimana. */
+.v2-barra { align-items: flex-start; margin-bottom: 8px; }
+.v2-barra-sx { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.v2-titolo { min-height: 32px; display: flex; align-items: center; }
+.v2-badge-riga { display: flex; align-items: center; gap: 8px; height: 22px; overflow: hidden; white-space: nowrap; }
+.v2-comandi { align-self: flex-start; }
+
+@media (min-width: 769px) {
+  /* Settimana corrente: bordo da 1px + anello esterno da 1px (prima era un bordo da 2px, che rendeva la tabella
+     2px più alta delle altre e spostava il contenuto di 1px cambiando settimana) */
+  .container.settimana-corrente {
+    border-width: 1px;
+    box-shadow: 0 0 0 1px var(--current-week-border), 0 0 0 5px rgba(26, 86, 219, 0.08), var(--shadow);
+  }
+  /* Su desktop i badge stanno nella barra: la riga sopra ogni tabella non serve */
+  .settimana-label { display: none !important; }
+  /* Righe di altezza fissa: ogni settimana ha la stessa altezza di tabella */
+  .container tbody tr { height: 58px; }
+}
+
+/* Schermi larghi: righe, slot e colonna del giorno crescono un poco */
+@media (min-width: 1600px) {
+  .container tbody tr { height: 64px; }
+  .container th:first-child,
+  .container td:first-child { width: 128px; }
+  .slot { min-height: 52px; font-size: 0.88rem; padding: 8px 12px; }
+}

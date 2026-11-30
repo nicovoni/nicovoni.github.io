@@ -483,6 +483,16 @@
     }
     prec.disabled = i <= 0;
     succ.disabled = i < 0 || i >= visibili.length - 1;
+
+    // I badge (corrente / prossima / passata / non definitivo) li scrive aggiornaSettimane() nell'etichetta di
+    // ogni settimana; su desktop quell'etichetta è nascosta e i badge compaiono qui, sotto il titolo
+    var righaBadge = document.getElementById('v2-badge-riga');
+    var etichetta = attiva ? attiva.querySelector('.settimana-label') : null;
+    if (righaBadge) {
+      var html = etichetta ? etichetta.innerHTML : '';
+      if (righaBadge.innerHTML !== html) righaBadge.innerHTML = html;
+    }
+
     aggiornaCalendario();
     if (window.aggiornaLineaOra) window.aggiornaLineaOra();
   }
@@ -501,8 +511,11 @@
   // altrimenti quella di base (nel weekend è la prossima settimana).
   function vaiOggi() {
     var oggi = adessoRoma().slice(0, 10);
-    selezionatoIso = oggi; // "Oggi" riporta anche la selezione del calendario sul giorno di oggi
-    var trovata = settimanaDelGiorno(oggi);
+    var weekend = eWeekend(oggi);
+    // "Oggi" riporta anche la selezione del calendario sul giorno di oggi; nel weekend non c'è un giorno da
+    // scegliere e si va alla settimana in arrivo (quella mostrata all'apertura), non a quella appena finita
+    selezionatoIso = weekend ? '' : oggi;
+    var trovata = weekend ? null : settimanaDelGiorno(oggi);
     if (trovata) mostraTab(numeroSettimana(trovata));
     else if (settimanaDefault !== null) mostraTab(settimanaDefault);
     aggiornaBarra();
@@ -526,6 +539,12 @@
   function isoDaMs(ms) {
     var d = new Date(ms);
     return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+
+  // sabato o domenica
+  function eWeekend(iso) {
+    var g = new Date(iso + 'T00:00:00Z').getUTCDay();
+    return g === 0 || g === 6;
   }
 
   function dataTesto(iso) {
@@ -573,7 +592,7 @@
     var intervallo = intervalloDisponibile();
     var attiva = document.querySelector('.settimana-wrapper.tab-attiva');
     var lunAttiva = attiva ? attiva.getAttribute('data-lunedi') : null;
-    var domAttiva = lunAttiva ? isoPiuGiorni(lunAttiva, 6) : null;
+    var venAttiva = lunAttiva ? isoPiuGiorni(lunAttiva, 4) : null; // la fascia copre solo da lunedì a venerdì
 
     // Se la tastiera era su un giorno, dopo il ridisegno il focus ci ritorna
     var focus = daFocalizzare;
@@ -596,7 +615,7 @@
 
       var cella = document.createElement('div');
       cella.className = 'v2-cal-cella';
-      if (lunAttiva && iso >= lunAttiva && iso <= domAttiva) cella.classList.add('banda');
+      if (lunAttiva && iso >= lunAttiva && iso <= venAttiva) cella.classList.add('banda');
 
       var b = document.createElement('button');
       b.type = 'button';
@@ -607,7 +626,9 @@
       if (mese !== meseCorrente.m) b.classList.add('altro-mese');
       if (iso === oggi) { b.classList.add('oggi'); b.setAttribute('aria-current', 'date'); }
       if (iso === selezionatoIso) { b.classList.add('selezionato'); b.setAttribute('aria-pressed', 'true'); }
-      if (!intervallo || iso < intervallo.da || iso > intervallo.a) b.disabled = true;
+      var weekend = i % 7 >= 5; // colonne sabato e domenica
+      if (weekend) b.classList.add('weekend');
+      if (weekend || !intervallo || iso < intervallo.da || iso > intervallo.a) b.disabled = true;
 
       cella.appendChild(b);
       griglia.appendChild(cella);
@@ -634,7 +655,7 @@
   function aggiornaCalendario() {
     if (!document.getElementById('v2-cal-griglia')) return;
     var oggi = adessoRoma().slice(0, 10);
-    if (selezionatoIso === null) selezionatoIso = oggi;
+    if (selezionatoIso === null) selezionatoIso = eWeekend(oggi) ? '' : oggi; // nel weekend nessun giorno scelto
 
     var attiva = document.querySelector('.settimana-wrapper.tab-attiva');
     var chiave = attiva ? attiva.id : null;
@@ -660,7 +681,7 @@
 
   function selezionaGiorno(iso) {
     var w = settimanaDelGiorno(iso);
-    if (!w) return;
+    if (!w || eWeekend(iso)) return;
     selezionatoIso = iso;
     daFocalizzare = iso;
     mostraTab(numeroSettimana(w)); // aggiorna barra, calendario, riga evidenziata e linea
@@ -679,6 +700,8 @@
   function impostaCalendarioAperto(aperto) {
     var pannello = document.getElementById('v2-laterale');
     var pulsante = document.getElementById('v2-cal-apri');
+    var barra = document.getElementById('v2-barra');
+    if (pannello && aperto && barra) pannello.style.top = (barra.offsetTop + barra.offsetHeight + 8) + 'px';
     if (pannello) pannello.classList.toggle('aperto', aperto);
     if (pulsante) pulsante.setAttribute('aria-expanded', aperto ? 'true' : 'false');
   }
