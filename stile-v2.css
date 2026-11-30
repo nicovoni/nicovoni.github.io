@@ -946,7 +946,8 @@ h1 {
   .v2-intestazione { width: 92%; margin: 0 auto 1rem; text-align: center; }
   .v2-titolo-pagina { justify-content: center; }
   .v2-intestazione h1 { text-align: center; margin: 2rem 0 0.25rem; font-size: 1.5rem; }
-  .v2-sottotitolo { margin: 0 0 1rem; }
+  .v2-informazioni { width: 92%; margin: 0 auto 2rem; text-align: center; }
+  .v2-allerta-riga { justify-content: center; text-align: left; }
   .v2-info { gap: 4px; font-size: 0.82rem; }
   .v2-riga { display: block; }
   .v2-riga dt { display: inline; }
@@ -984,4 +985,49 @@ h1 {
   .container th:first-child,
   .container td:first-child { width: 128px; }
   .slot { min-height: 52px; font-size: 0.88rem; padding: 8px 12px; }
+}
+
+/* ============================================================
+   RIGA D'ALLERTA IN ALTO, INFORMAZIONI IN FONDO, CELLE SU DUE RIGHE
+   ============================================================ */
+
+/* Compare solo quando serve: rettifica dell'orario in corso oppure prenotazioni chiuse in questo momento */
+.v2-allerta { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; }
+.v2-allerta[hidden],
+.v2-allerta-riga[hidden] { display: none !important; }
+.v2-allerta-riga {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ambra);
+}
+.v2-allerta-riga i { flex-shrink: 0; width: 14px; text-align: center; font-size: 0.8rem; }
+
+/* Blocco informazioni sotto la tabella */
+.v2-informazioni {
+  margin: 0.5rem 0 2.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+.v2-informazioni-titolo {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-light);
+  margin-bottom: 8px;
+}
+.v2-informazioni .v2-sottotitolo { margin: 0 0 12px; }
+
+/* Testo degli slot: su mobile resta una riga ("Nardella 2BL"); su desktop docente sopra e classe sotto */
+.slot-testo { min-width: 0; }
+@media (min-width: 769px) {
+  .slot-testo { display: block; }
+  .slot-titolo,
+  .slot-sub { display: block; line-height: 1.2; }
+  .slot-titolo { font-weight: 600; }
+  .slot-sub { margin-top: 1px; font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
 }

@@ -444,6 +444,18 @@
 
     var av = document.getElementById('avviso-fascia');
     if (av) av.classList.toggle('chiuso', !fasciaAperta());
+    aggiornaAllerta();
+  }
+
+  // Riga d'allerta sotto il titolo: mostra "prenotazioni chiuse" quando siamo fuori fascia e si nasconde
+  // del tutto quando non c'è nulla da segnalare (la rettifica, se in corso, è scritta dal generatore)
+  function aggiornaAllerta() {
+    var contenitore = document.getElementById('v2-allerta');
+    var chiuso = document.getElementById('v2-allerta-chiuso');
+    if (!contenitore || !chiuso) return;
+    chiuso.hidden = fasciaAperta();
+    var righe = contenitore.querySelectorAll('.v2-allerta-riga');
+    contenitore.hidden = Array.prototype.every.call(righe, function (r) { return r.hidden; });
   }
 
   // ---------------------------------------------------------------------------
