@@ -880,7 +880,7 @@ h1 {
 .v2-cal-giorno.oggi:disabled { opacity: 0.6; }   /* oggi nel weekend: visibile ma non selezionabile */
 
 /* Intestazione: titolo e stato, poi righe "etichetta | testo" su due colonne fisse */
-.v2-intestazione { margin: 1.75rem 0 1.25rem; }
+.v2-intestazione { margin: 1.75rem 2rem 1.25rem; }
 .v2-titolo-pagina { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .v2-intestazione h1 { text-align: left; margin: 0; font-size: 1.6rem; }
 .v2-sottotitolo { font-size: 0.85rem; color: var(--text-muted); margin: 4px 0 14px; }
@@ -919,7 +919,7 @@ h1 {
   .v2-intestazione .legenda { width: auto; margin: 14px 0 0; justify-content: flex-start; }
 }
 @media (min-width: 1180px) {
-  .v2-laterale { margin-top: 1.75rem; }   /* alla stessa altezza del titolo (stesso margine di .v2-intestazione) */
+  .v2-laterale { margin-top: calc(var(--v2-barra-altezza) + var(--v2-barra-spazio)); }   /* alla stessa altezza della tabella */
   .v2-intestazione .legenda { display: none; }
   .v2-legenda-pannello {
     display: block;
@@ -1031,3 +1031,41 @@ h1 {
   .slot-titolo { font-weight: 600; }
   .slot-sub { margin-top: 1px; font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
 }
+
+/* ============================================================
+   CALENDARIO ALLA QUOTA DELLA TABELLA, BARRA A ALTEZZA FISSA, ORA IN CORSO
+   ============================================================ */
+:root {
+  --v2-barra-altezza: 60px;   /* titolo 32 + spazio 6 + riga dei badge 22 */
+  --v2-barra-spazio: 8px;     /* tra la barra e la tabella */
+  --evidenzia-ora: rgba(26, 86, 219, 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --evidenzia-ora: rgba(79, 134, 247, 0.22); }
+}
+
+@media (min-width: 769px) {
+  /* Barra a griglia: titolo e comandi sulla prima riga, badge sulla seconda per tutta la larghezza.
+     L'altezza è fissa: né i badge né "Prenotazioni chiuse" spostano la tabella. */
+  .v2-barra {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 32px 22px;
+    gap: 6px 16px;
+    align-items: center;
+    height: var(--v2-barra-altezza);
+    margin-bottom: var(--v2-barra-spazio);
+  }
+  .v2-barra-sx { display: contents; }
+  .v2-titolo { grid-column: 1; grid-row: 1; }
+  .v2-comandi { grid-column: 2; grid-row: 1; align-self: center; }
+  .v2-badge-riga { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Ora in corso: colonna evidenziata nell'intestazione, insieme alla linea */
+.container th.ora-corrente {
+  color: var(--primary);
+  background-image: linear-gradient(var(--evidenzia-ora), var(--evidenzia-ora));
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+.container th.ora-corrente .v2-orario { color: var(--primary); }

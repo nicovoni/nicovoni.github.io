@@ -391,7 +391,8 @@
       }
 
       // Badge: si ricostruiscono solo se lo stato è cambiato
-      var chiave = stato + '|' + prov + '|' + mostra + '|' + inArrivo;
+      var chiuso = mostra && stato !== 'passata' && !fasciaAperta(); // fuori dalla fascia oraria delle prenotazioni
+      var chiave = stato + '|' + prov + '|' + mostra + '|' + inArrivo + '|' + chiuso;
       if (w.getAttribute('data-chiave') !== chiave) {
         w.setAttribute('data-chiave', chiave);
         var label = w.querySelector('.settimana-label');
@@ -402,6 +403,7 @@
           if (stato === 'prossima') label.appendChild(creaBadge('badge-prossima', inArrivo ? 'Settimana in arrivo' : 'Prossima settimana'));
           if (stato === 'passata')  label.appendChild(creaBadge('badge-passata', 'Settimana passata'));
           if (prov) label.appendChild(creaBadge('badge-provvisoria', 'Orario non definitivo'));
+          if (chiuso) label.appendChild(creaBadge('badge-provvisoria v2-badge-chiuso', 'Prenotazioni chiuse'));
         }
       }
 
@@ -444,18 +446,6 @@
 
     var av = document.getElementById('avviso-fascia');
     if (av) av.classList.toggle('chiuso', !fasciaAperta());
-    aggiornaAllerta();
-  }
-
-  // Riga d'allerta sotto il titolo: mostra "prenotazioni chiuse" quando siamo fuori fascia e si nasconde
-  // del tutto quando non c'è nulla da segnalare (la rettifica, se in corso, è scritta dal generatore)
-  function aggiornaAllerta() {
-    var contenitore = document.getElementById('v2-allerta');
-    var chiuso = document.getElementById('v2-allerta-chiuso');
-    if (!contenitore || !chiuso) return;
-    chiuso.hidden = fasciaAperta();
-    var righe = contenitore.querySelectorAll('.v2-allerta-riga');
-    contenitore.hidden = Array.prototype.every.call(righe, function (r) { return r.hidden; });
   }
 
   // ---------------------------------------------------------------------------
@@ -658,10 +648,52 @@
       }
     }
 
+    // Un solo giorno è raggiungibile con Tab (tabindex 0); gli altri si raggiungono con le frecce.
+    // Si sceglie: il giorno col focus, altrimenti quello selezionato, oggi, il primo della settimana mostrata, il primo disponibile.
+    function abilitato(el) { return !!el && !el.disabled; }
+    var perTab = focus ? griglia.querySelector('[data-iso="' + focus + '"]') : null;
+    if (!abilitato(perTab) && selezionatoIso) perTab = griglia.querySelector('[data-iso="' + selezionatoIso + '"]');
+    if (!abilitato(perTab)) perTab = griglia.querySelector('[data-iso="' + oggi + '"]');
+    if (!abilitato(perTab)) perTab = griglia.querySelector('.v2-cal-cella.banda .v2-cal-giorno:not(:disabled)');
+    if (!abilitato(perTab)) perTab = griglia.querySelector('.v2-cal-giorno:not(:disabled)');
+    Array.prototype.forEach.call(griglia.querySelectorAll('.v2-cal-giorno'), function (x) { x.tabIndex = -1; });
+    if (perTab) perTab.tabIndex = 0;
+
     if (focus) {
       var target = griglia.querySelector('[data-iso="' + focus + '"]');
       if (target && !target.disabled) target.focus();
     }
+  }
+
+  // Il giorno feriale successivo (passo > 0) o precedente (passo < 0) dentro le settimane disponibili; null se non c'è
+  function giornoFeriale(iso, passo) {
+    var intervallo = intervalloDisponibile();
+    if (!intervallo) return null;
+    var d = iso;
+    for (var k = 0; k < 10; k++) {
+      d = isoPiuGiorni(d, passo);
+      if (d < intervallo.da || d > intervallo.a) return null;
+      if (!eWeekend(d)) return d;
+    }
+    return null;
+  }
+
+  function spostaFocus(bottone) {
+    var griglia = document.getElementById('v2-cal-griglia');
+    Array.prototype.forEach.call(griglia.querySelectorAll('.v2-cal-giorno[tabindex="0"]'), function (x) { x.tabIndex = -1; });
+    bottone.tabIndex = 0;
+    bottone.focus();
+  }
+
+  // Porta il focus su un giorno; se non è nel mese mostrato, il calendario passa a quel mese
+  function portaFocusSu(iso) {
+    var griglia = document.getElementById('v2-cal-griglia');
+    var b = griglia.querySelector('[data-iso="' + iso + '"]');
+    if (b && !b.disabled) { spostaFocus(b); return; }
+    var p = iso.split('-');
+    meseCorrente = { a: +p[0], m: +p[1] - 1 };
+    daFocalizzare = iso;
+    aggiornaCalendario();
   }
 
   function aggiornaCalendario() {
@@ -703,6 +735,8 @@
 
   function cambiaMese(delta) {
     if (!meseCorrente) return;
+    var limite = document.getElementById(delta < 0 ? 'v2-cal-prec' : 'v2-cal-succ');
+    if (limite && limite.disabled) return;
     var idx = indiceMese(meseCorrente.a, meseCorrente.m) + delta;
     meseCorrente = { a: Math.floor(idx / 12), m: ((idx % 12) + 12) % 12 };
     aggiornaCalendario();
@@ -734,6 +768,37 @@
         var b = e.target.closest ? e.target.closest('.v2-cal-giorno') : null;
         if (!b || b.disabled) return;
         selezionaGiorno(b.getAttribute('data-iso'));
+      });
+    }
+    if (griglia) {
+      // Frecce: giorno per giorno (sabato e domenica si saltano) e settimana per settimana;
+      // Home/Fine: lunedì e venerdì della riga; PagSu/PagGiù: mese precedente/successivo.
+      // Il focus si sposta, la scelta del giorno si conferma con Invio o Spazio (come un clic).
+      griglia.addEventListener('keydown', function (e) {
+        var b = e.target.closest ? e.target.closest('.v2-cal-giorno') : null;
+        if (!b || e.altKey || e.ctrlKey || e.metaKey) return;
+        var iso = b.getAttribute('data-iso');
+        var giornoSett = (new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7; // 0 = lunedì
+        var dest = null;
+        switch (e.key) {
+          case 'ArrowLeft':  dest = giornoFeriale(iso, -1); break;
+          case 'ArrowRight': dest = giornoFeriale(iso, 1); break;
+          case 'ArrowUp':    dest = giornoFeriale(iso, -7); break;
+          case 'ArrowDown':  dest = giornoFeriale(iso, 7); break;
+          case 'Home':       dest = isoPiuGiorni(iso, -giornoSett); break;
+          case 'End':        dest = isoPiuGiorni(iso, 4 - giornoSett); break;
+          case 'PageUp':
+          case 'PageDown':
+            e.preventDefault();
+            cambiaMese(e.key === 'PageUp' ? -1 : 1);
+            var primo = griglia.querySelector('.v2-cal-giorno:not(:disabled):not(.altro-mese)');
+            if (primo) spostaFocus(primo);
+            return;
+          default: return;
+        }
+        e.preventDefault();
+        var intervallo = intervalloDisponibile();
+        if (dest && intervallo && dest >= intervallo.da && dest <= intervallo.a && !eWeekend(dest)) portaFocusSu(dest);
       });
     }
     var mPrec = document.getElementById('v2-cal-prec');
@@ -856,7 +921,18 @@ function mostraTab(numero) {
 
   var linea = null;
 
-  function nascondi() { if (linea) linea.classList.remove('visibile'); }
+  // Colonna dell'ora in corso evidenziata nell'intestazione (insieme alla linea)
+  function segnaOraCorrente(intestazione) {
+    Array.prototype.forEach.call(document.querySelectorAll('th.ora-corrente'), function (x) {
+      if (x !== intestazione) x.classList.remove('ora-corrente');
+    });
+    if (intestazione) intestazione.classList.add('ora-corrente');
+  }
+
+  function nascondi() {
+    if (linea) linea.classList.remove('visibile');
+    segnaOraCorrente(null);
+  }
 
   function aggiornaLinea() {
     if (!linea) {
@@ -873,6 +949,7 @@ function mostraTab(numero) {
     var pos = posizione(+a.slice(11, 13) * 60 + +a.slice(14, 16));
     var intestazione = tabella.querySelectorAll('thead th')[pos ? pos.colonna + 1 : 0];
     if (!pos || !intestazione) { nascondi(); return; }
+    segnaOraCorrente(pos.frazione < 1 ? intestazione : null); // durante la ricreazione nessuna colonna è "in corso"
 
     if (linea.parentNode !== attiva) attiva.appendChild(linea);
     var rW = attiva.getBoundingClientRect();
