@@ -893,9 +893,6 @@ h1 {
 .v2-riga dd .badge-provvisoria,
 .v2-riga dd .v2-badge { margin-left: 8px; vertical-align: 1px; }
 .v2-fascia.chiuso { color: var(--ambra); font-weight: 600; }
-.v2-riga-avviso dt,
-.v2-riga-avviso dd { color: var(--ambra); }
-.v2-riga-avviso dd { font-weight: 600; }
 
 .v2-badge {
   display: inline-block;
@@ -947,12 +944,10 @@ h1 {
   .v2-titolo-pagina { justify-content: center; }
   .v2-intestazione h1 { text-align: center; margin: 2rem 0 0.25rem; font-size: 1.5rem; }
   .v2-informazioni { width: 92%; margin: 0 auto 2rem; text-align: center; }
-  .v2-allerta-riga { justify-content: center; text-align: left; }
   .v2-info { gap: 4px; font-size: 0.82rem; }
   .v2-riga { display: block; }
   .v2-riga dt { display: inline; }
   .v2-riga dt span::after { content: ':'; margin-right: 4px; }   /* "Orario: …", "Prenotazioni: …" */
-  .v2-riga-avviso dt span { display: none; }                      /* l'avviso ha già "Rettifica dell'orario" in grassetto */
   .v2-riga dt i { display: inline-block; margin-right: 6px; }
   .v2-riga dd { display: inline; }
   .v2-intestazione .legenda { width: 100%; margin: 14px 0 0; }
@@ -988,23 +983,8 @@ h1 {
 }
 
 /* ============================================================
-   RIGA D'ALLERTA IN ALTO, INFORMAZIONI IN FONDO, CELLE SU DUE RIGHE
+   INFORMAZIONI IN FONDO, CELLE SU DUE RIGHE
    ============================================================ */
-
-/* Compare solo quando serve: rettifica dell'orario in corso oppure prenotazioni chiuse in questo momento */
-.v2-allerta { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; }
-.v2-allerta[hidden],
-.v2-allerta-riga[hidden] { display: none !important; }
-.v2-allerta-riga {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--ambra);
-}
-.v2-allerta-riga i { flex-shrink: 0; width: 14px; text-align: center; font-size: 0.8rem; }
 
 /* Blocco informazioni sotto la tabella */
 .v2-informazioni {
@@ -1069,3 +1049,161 @@ h1 {
   box-shadow: inset 0 -3px 0 var(--primary);
 }
 .container th.ora-corrente .v2-orario { color: var(--primary); }
+
+/* ============================================================
+   NOTIFICHE: campanello nell'intestazione e pannello a comparsa
+   (la rettifica dell'orario e "Orario aggiornato" vivono qui; lo stato "letta" lo gestisce btnscript-v2.js)
+   ============================================================ */
+:root { --notifica-rosso: #dc2626; }   /* bianco su questo rosso: contrasto 4,8:1 */
+
+.v2-header-azioni { display: flex; align-items: center; gap: 10px; }
+
+.v2-notifiche-wrap { position: relative; }
+.v2-notifiche-wrap[hidden],
+.v2-notifiche[hidden],
+.v2-contatore[hidden],
+.v2-notifiche-vuoto[hidden] { display: none !important; }
+
+.v2-campanello {
+  position: relative;
+  width: 36px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.v2-campanello:hover,
+.v2-campanello[aria-expanded="true"] { background: var(--bg-alt); border-color: var(--border-strong); color: var(--text); }
+.v2-campanello:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25); }
+
+/* Contatore rosso: resta finché ci sono notifiche non lette */
+.v2-contatore {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--notifica-rosso);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bg-alt);
+}
+
+/* Un solo "battito" al caricamento; spento se il dispositivo chiede animazioni ridotte */
+@media (prefers-reduced-motion: no-preference) {
+  .v2-campanello.battito .v2-contatore { animation: v2-battito 0.9s ease-out 1; }
+  @keyframes v2-battito {
+    0%   { transform: scale(1); }
+    25%  { transform: scale(1.35); }
+    50%  { transform: scale(1); }
+    70%  { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+}
+
+.v2-notifiche {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  z-index: 120;
+  overflow: hidden;
+}
+
+.v2-notifiche-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.v2-notifiche-titolo { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.v2-notifiche-tutte {
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-xs);
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.v2-notifiche-tutte:hover { background: var(--primary-light); }
+.v2-notifiche-tutte:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25); }
+
+.v2-notifiche-elenco { list-style: none; max-height: min(70vh, 420px); overflow-y: auto; }
+.v2-notifiche-elenco li + li { border-top: 1px solid var(--border); }
+
+.v2-notifica {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.v2-notifica:hover { background: var(--bg-hover); }
+.v2-notifica:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--primary); }
+.v2-notifica.non-letta { background: var(--primary-light); color: var(--text); }
+.v2-notifica.non-letta:hover { background: var(--bg-hover); }
+
+.v2-notifica-pallino {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: transparent;
+}
+.v2-notifica.non-letta .v2-notifica-pallino { background: var(--primary); }
+
+.v2-notifica-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v2-notifica-titolo { font-weight: 600; color: var(--text); }
+.v2-notifica-titolo i { width: 16px; margin-right: 4px; font-size: 0.78rem; color: var(--text-muted); }
+.v2-notifica.non-letta .v2-notifica-titolo i { color: var(--primary); }
+.v2-notifica-quando { font-weight: 400; color: var(--text-muted); }
+.v2-notifica-testo { overflow-wrap: anywhere; }
+
+.v2-notifiche-vuoto { padding: 18px 14px; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
+
+/* Solo per chi usa uno screen reader (dice "Non letta" davanti alla notifica) */
+.v2-solo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  /* Su mobile il pannello è ancorato alla finestra, sotto l'intestazione, e non esce dallo schermo */
+  .v2-notifiche { position: fixed; top: 66px; left: 12px; right: 12px; width: auto; max-width: none; }
+}

@@ -970,3 +970,211 @@ function mostraTab(numero) {
   aggiornaLinea();
 
 })();
+
+// ---------------------------------------------------------------------------
+// NOTIFICHE (campanello nell'intestazione)
+//
+// L'elenco arriva dalla pagina (<script type="application/json" id="v2-notifiche-dati">), scritto da
+// pubblicaV2.js: la rettifica dell'orario e gli "Orario aggiornato". Qui si decide solo cosa mostrare e
+// quali sono già lette.
+//   - "letta" = id salvato in localStorage: vale per questo browser/dispositivo (una pagina statica non ha
+//     account per sincronizzarlo); svuotare i dati del sito le fa tornare non lette
+//   - si legge una notifica cliccandola, oppure con "Segna tutte come lette"; aprire il pannello non le segna
+//   - la rettifica sparisce da sola dopo la sua data di scadenza, le notifiche d'orario dopo 14 giorni,
+//     anche se la pagina non viene rigenerata
+//   - il pannello si chiude con Esc o con un clic fuori; una pagina già aperta non riceve notifiche nuove
+//     finché non viene ricaricata
+// ---------------------------------------------------------------------------
+(function () {
+
+  var CHIAVE_LETTE = 'v2_notifiche_lette';
+  var GIORNI_MAX_ORARIO = 14;
+  var MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+
+  var wrap = document.getElementById('v2-notifiche-wrap');
+  var campanello = document.getElementById('v2-campanello');
+  var contatore = document.getElementById('v2-contatore');
+  var pannello = document.getElementById('v2-notifiche-pannello');
+  var elenco = document.getElementById('v2-notifiche-elenco');
+  var vuoto = document.getElementById('v2-notifiche-vuoto');
+  var tutte = document.getElementById('v2-notifiche-tutte');
+  if (!wrap || !campanello || !contatore || !pannello || !elenco || !tutte) return;
+
+  // Data e ora di Roma (come il resto della pagina)
+  var fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+
+  function partiRoma(ms) {
+    var o = {};
+    fmt.formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = p.value; });
+    return o;
+  }
+
+  function giorniDaParti(p) { return Date.UTC(+p.year, +p.month - 1, +p.day) / 86400000; }
+
+  // "oggi alle 08:21", "ieri alle 18:05", "24 nov" (con l'anno se non è quello in corso)
+  function etichettaQuando(ts) {
+    var p = partiRoma(ts), n = partiRoma(Date.now());
+    var diff = giorniDaParti(n) - giorniDaParti(p);
+    if (diff === 0) return 'oggi alle ' + p.hour + ':' + p.minute;
+    if (diff === 1) return 'ieri alle ' + p.hour + ':' + p.minute;
+    return (+p.day) + ' ' + MESI[+p.month - 1] + (p.year !== n.year ? ' ' + p.year : '');
+  }
+
+  function leggiNotifiche() {
+    var el = document.getElementById('v2-notifiche-dati');
+    var dati;
+    try { dati = JSON.parse(el ? el.textContent : '[]'); } catch (e) { return []; }
+    if (!Array.isArray(dati)) return [];
+    var n = partiRoma(Date.now());
+    var oggi = n.year + '-' + n.month + '-' + n.day;
+    var minimo = Date.now() - GIORNI_MAX_ORARIO * 86400000;
+    return dati.filter(function (x) {
+      if (!x || typeof x.id !== 'string' || typeof x.testo !== 'string') return false;
+      if (x.tipo === 'rettifica') return !(x.fino && x.fino < oggi);  // la data di scadenza è compresa
+      if (x.tipo === 'orario') return typeof x.ts === 'number' && x.ts >= minimo;
+      return false;
+    });
+  }
+
+  var notifiche = leggiNotifiche();
+  var ids = notifiche.map(function (x) { return x.id; });
+  var lette = {};
+
+  function caricaLette() {
+    try {
+      var v = window.localStorage.getItem(CHIAVE_LETTE);
+      var arr = v ? JSON.parse(v) : [];
+      if (Array.isArray(arr)) arr.forEach(function (id) { lette[id] = true; });
+    } catch (e) { /* storage non disponibile: le "lette" valgono solo finché la pagina resta aperta */ }
+  }
+
+  function salvaLette() {
+    try {
+      // si tengono solo gli id ancora presenti: l'elenco nel browser non cresce
+      var presenti = Object.keys(lette).filter(function (id) { return ids.indexOf(id) !== -1; });
+      window.localStorage.setItem(CHIAVE_LETTE, JSON.stringify(presenti));
+    } catch (e) { /* idem */ }
+  }
+
+  function creaVoce(n, letta) {
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'v2-notifica' + (letta ? '' : ' non-letta');
+    b.setAttribute('data-id', n.id);
+
+    var pallino = document.createElement('span');
+    pallino.className = 'v2-notifica-pallino';
+    pallino.setAttribute('aria-hidden', 'true');
+
+    var corpo = document.createElement('span');
+    corpo.className = 'v2-notifica-corpo';
+
+    var sr = document.createElement('span');
+    sr.className = 'v2-solo-sr';
+    sr.textContent = 'Non letta. ';
+    if (!letta) corpo.appendChild(sr);
+
+    var titolo = document.createElement('span');
+    titolo.className = 'v2-notifica-titolo';
+    var icona = document.createElement('i');
+    icona.className = n.tipo === 'rettifica' ? 'fas fa-bullhorn' : 'fas fa-rotate';
+    icona.setAttribute('aria-hidden', 'true');
+    titolo.appendChild(icona);
+    titolo.appendChild(document.createTextNode(n.titolo || ''));
+    if (n.tipo === 'orario' && typeof n.ts === 'number') {
+      var quando = document.createElement('span');
+      quando.className = 'v2-notifica-quando';
+      quando.textContent = ' · ' + etichettaQuando(n.ts);
+      titolo.appendChild(quando);
+    }
+
+    var testo = document.createElement('span');
+    testo.className = 'v2-notifica-testo';
+    testo.textContent = n.testo;
+
+    corpo.appendChild(titolo);
+    corpo.appendChild(testo);
+    b.appendChild(pallino);
+    b.appendChild(corpo);
+    li.appendChild(b);
+    return li;
+  }
+
+  function aggiornaContatore() {
+    var nonLette = ids.filter(function (id) { return !lette[id]; }).length;
+    contatore.hidden = nonLette === 0;
+    contatore.textContent = nonLette > 9 ? '9+' : String(nonLette);
+    campanello.setAttribute('aria-label', nonLette
+      ? 'Notifiche, ' + nonLette + (nonLette === 1 ? ' non letta' : ' non lette')
+      : 'Notifiche');
+    tutte.disabled = nonLette === 0;
+    tutte.style.visibility = nonLette === 0 ? 'hidden' : 'visible';
+    if (vuoto) vuoto.hidden = notifiche.length > 0;
+  }
+
+  // Si aggiorna la voce sul posto (senza ricostruire l'elenco), così il focus da tastiera non si perde
+  function segnaLetta(id) {
+    if (lette[id]) return;
+    lette[id] = true;
+    Array.prototype.forEach.call(elenco.querySelectorAll('.v2-notifica'), function (b) {
+      if (b.getAttribute('data-id') !== id) return;
+      b.classList.remove('non-letta');
+      var sr = b.querySelector('.v2-solo-sr');
+      if (sr) sr.parentNode.removeChild(sr);
+    });
+    salvaLette();
+    aggiornaContatore();
+  }
+
+  function apri(aperto) {
+    pannello.hidden = !aperto;
+    campanello.setAttribute('aria-expanded', aperto ? 'true' : 'false');
+  }
+
+  caricaLette();
+  notifiche.forEach(function (n) { elenco.appendChild(creaVoce(n, !!lette[n.id])); });
+  salvaLette();
+  aggiornaContatore();
+  wrap.hidden = false;
+
+  // Un solo "battito" del contatore al caricamento (il CSS lo disattiva con animazioni ridotte)
+  if (!contatore.hidden) {
+    campanello.classList.add('battito');
+    contatore.addEventListener('animationend', function () { campanello.classList.remove('battito'); });
+  }
+
+  campanello.addEventListener('click', function () { apri(pannello.hidden); });
+
+  elenco.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.v2-notifica') : null;
+    if (b) segnaLetta(b.getAttribute('data-id'));
+  });
+
+  tutte.addEventListener('click', function () {
+    ids.forEach(function (id) { lette[id] = true; });
+    Array.prototype.forEach.call(elenco.querySelectorAll('.v2-notifica.non-letta'), function (b) {
+      b.classList.remove('non-letta');
+      var sr = b.querySelector('.v2-solo-sr');
+      if (sr) sr.parentNode.removeChild(sr);
+    });
+    salvaLette();
+    aggiornaContatore();
+    campanello.focus(); // il pulsante appena nascosto non deve lasciare la tastiera "nel vuoto"
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!pannello.hidden && !wrap.contains(e.target)) apri(false);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || pannello.hidden) return;
+    var dentro = wrap.contains(document.activeElement);
+    apri(false);
+    if (dentro) campanello.focus();
+  });
+
+})();
