@@ -1216,6 +1216,8 @@ h1 {
 .site-header { background: var(--testata-bg); border-bottom: 0; }
 .site-header .logo { color: #fff; }
 .site-header .logo .ico { color: #9db8ff; }
+.site-header .logo-img { display: block; flex-shrink: 0; width: auto; height: 44px; }   /* logo.png ridotto: 160 px, mostrato a 44 */
+.site-header .anno { font-size: 13px; font-weight: 500; color: #dbe3f5; }
 .site-header .btn-home {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.18);
@@ -1402,7 +1404,7 @@ h1 {
   .v2-comandi #v2-primo-libero { flex: 1; margin-right: 10px; }
   .v2-btn { height: 42px; }
   .v2-segmento .v2-btn:not(#v2-oggi) { width: 46px; }
-  body { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+  body.v2 { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---------- Ultimo aggiornamento + pulsante Aggiorna ---------- */

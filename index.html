@@ -7,18 +7,18 @@
 <meta name="author" content="Nicola Cantalupo">
 <meta name="description" content="Prenota il laboratorio multimediale o informatico e i dispositivi iPad e notebook del Liceo di Follonica e visualizza l’orario fisso e le prenotazioni dei docenti">
 <title>Prenotazioni | Liceo di Follonica</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" type="text/css" href="stile.css">
+<link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" type="text/css" href="stile-v2.css">
 <style>
 /* Solo componenti specifici della home. Colori, font, raggi e ombre
    arrivano tutti dalle variabili di stile.css (dark mode inclusa). */
 
 .home { width: 92%; max-width: 980px; margin: 0 auto; }
 
-.site-header .anno { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+/* ---------- Titolo della pagina (allineato a sinistra come nella v2) ---------- */
+.home-intro { margin: 2rem 0 1.5rem; }
+.home-intro h1 { text-align: left; font-size: 1.6rem; margin: 0 0 0.35rem; }
+.page-subtitle { max-width: 62ch; font-size: 0.95rem; color: var(--text-muted); }
 
 /* ---------- Pannello stato prenotazioni ---------- */
 .stato {
@@ -65,13 +65,13 @@ body[data-state="open"] .dot { animation: pulse 2.2s ease-in-out infinite; }
   color: var(--text-muted);
 }
 .avviso[hidden] { display: none; }
-.avviso i { flex: none; margin-top: 3px; color: var(--primary); }
+.avviso .ico { flex: none; margin-top: 4px; font-size: 1rem; color: var(--primary); }
 .avviso.attenzione {
   background: rgba(217, 119, 6, 0.12);
   border-color: rgba(217, 119, 6, 0.4);
   color: var(--text);
 }
-.avviso.attenzione i { color: var(--ambra); }
+.avviso.attenzione .ico { color: var(--ambra); }
 .avviso strong { color: var(--text); font-weight: 600; }
 
 /* ---------- Card servizi ---------- */
@@ -90,7 +90,7 @@ body[data-state="open"] .dot { animation: pulse 2.2s ease-in-out infinite; }
   width: 42px; height: 42px; border-radius: var(--radius-sm);
   display: grid; place-items: center;
   background: var(--primary-light); color: var(--primary);
-  font-size: 18px; margin-bottom: 4px;
+  font-size: 20px; margin-bottom: 4px;
 }
 .servizio.principale {
   grid-column: 1 / -1;
@@ -145,16 +145,19 @@ body[data-state="open"] .dot { animation: pulse 2.2s ease-in-out infinite; }
 </style>
 </head>
 <body data-state="checking">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-bullhorn" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol><symbol id="i-triangle-exclamation" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="M16 19h6"/><path d="M19 16v6"/></symbol><symbol id="i-desktop" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol><symbol id="i-list-check" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol><symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></symbol></svg>
 
 <header class="site-header">
-  <a href="https://nicovoni.github.io/" class="logo"><i class="fas fa-school"></i><span>Liceo di Follonica</span></a>
+  <a href="https://nicovoni.github.io/" class="logo"><img class="logo-img" src="logo-header.png" width="44" height="44" alt=""><span>Liceo di Follonica</span></a>
   <span class="anno" id="schoolYear">a.s. 2026/2027</span>
 </header>
 
-<h1 id="titolo">Laboratori e dispositivi</h1>
-<p class="page-subtitle">Prenota il laboratorio multimediale e i carrelli iPad e notebook. Controlla la disponibilità prima di compilare il modulo.</p>
-
 <main class="home">
+
+  <div class="home-intro">
+    <h1 id="titolo">Laboratori e dispositivi</h1>
+    <p class="page-subtitle">Prenota il laboratorio multimediale e i carrelli iPad e notebook. Controlla la disponibilità prima di compilare il modulo.</p>
+  </div>
 
   <div class="stato" role="status" aria-live="polite">
     <div class="stato-label"><span class="dot" aria-hidden="true"></span><span id="statusText">Verifica dell’orario in corso…</span></div>
@@ -164,15 +167,15 @@ body[data-state="open"] .dot { animation: pulse 2.2s ease-in-out infinite; }
 
   <section class="avvisi" aria-label="Avvisi">
     <div class="avviso attenzione" id="avvisoRettifica" role="alert" hidden>
-      <i class="fas fa-bullhorn" aria-hidden="true"></i>
+      <svg class="ico" aria-hidden="true"><use href="#i-bullhorn"/></svg>
       <div><strong>Rettifica dell’orario.</strong> <span id="avvisoRettificaTesto"></span></div>
     </div>
     <div class="avviso attenzione" id="avvisoOrario" hidden>
-      <i class="fas fa-triangle-exclamation" id="avvisoOrarioIcona" aria-hidden="true"></i>
+      <svg class="ico" id="avvisoOrarioIcona" aria-hidden="true"><use href="#i-triangle-exclamation"/></svg>
       <div id="avvisoOrarioTesto"></div>
     </div>
     <div class="avviso">
-      <i class="fas fa-clock" aria-hidden="true"></i>
+      <svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>
       <div>Si può prenotare ogni giorno <strong>dalle <span data-fascia-dalle>--:--</span> alle <span data-fascia-fino>--:--</span></strong>, con almeno un giorno di anticipo: non è possibile prenotare per il giorno stesso.</div>
     </div>
   </section>
@@ -180,7 +183,7 @@ body[data-state="open"] .dot { animation: pulse 2.2s ease-in-out infinite; }
   <section class="servizi" aria-label="Servizi">
     <article class="servizio principale">
       <div class="corpo">
-        <div class="icona" aria-hidden="true"><i class="fas fa-calendar-plus"></i></div>
+        <div class="icona" aria-hidden="true"><svg class="ico"><use href="#i-calendar-plus"/></svg></div>
         <h2>Nuova prenotazione</h2>
         <p>Compila il modulo per prenotare il laboratorio multimediale, il carrello iPad o il carrello notebook.</p>
         <p class="nota" id="bookingHint"></p>
@@ -189,21 +192,21 @@ body[data-state="open"] .dot { animation: pulse 2.2s ease-in-out infinite; }
     </article>
 
     <article class="servizio">
-      <div class="icona" aria-hidden="true"><i class="fas fa-desktop"></i></div>
+      <div class="icona" aria-hidden="true"><svg class="ico"><use href="#i-desktop"/></svg></div>
       <h2>Disponibilità lab. multimediale</h2>
       <p>Orario fisso e prenotazioni del laboratorio multimediale, aggiornati a ogni nuova prenotazione.</p>
       <a class="btn secondario" href="https://nicovoni.github.io/labmulti.html">Vedi disponibilità</a>
     </article>
 
     <article class="servizio">
-      <div class="icona" aria-hidden="true"><i class="fas fa-list-check"></i></div>
+      <div class="icona" aria-hidden="true"><svg class="ico"><use href="#i-list-check"/></svg></div>
       <h2>Le mie prenotazioni</h2>
       <p>Vedi le tue prenotazioni future e annullale se non ti servono più. Accedi con l’account istituzionale.</p>
       <a class="btn secondario" href="https://script.google.com/a/macros/isufol.it/s/AKfycbzN1P6AhCc0j47KShHcBnYooPegm2fA0zNbeSXUQymm_7Gv6Kc_blcoh5AZEJf6uO8M/exec?pagina=mieprenotazioni">Apri le mie prenotazioni</a>
     </article>
 
     <article class="servizio">
-      <div class="icona" aria-hidden="true"><i class="fas fa-calendar-days"></i></div>
+      <div class="icona" aria-hidden="true"><svg class="ico"><use href="#i-calendar-days"/></svg></div>
       <h2>Calendario Aula Magna</h2>
       <p>Consulta il calendario delle prenotazioni dell’Aula Magna del Liceo.</p>
       <a class="btn secondario" href="https://nicovoni.github.io/calendarioaml.html">Vedi calendario</a>
@@ -314,14 +317,14 @@ body[data-state="open"] .dot { animation: pulse 2.2s ease-in-out infinite; }
     var forte = document.createElement('strong');
     if (dati.definitivo) {
       boxO.className = 'avviso';
-      icona.className = 'fas fa-circle-check';
+      icona.firstElementChild.setAttribute('href', '#i-circle-check');
       forte.textContent = 'Orario delle lezioni definitivo.';
       testo.appendChild(forte);
       testo.appendChild(document.createTextNode(' Se verrà rettificato lo segnaleremo qui.' +
         (dati.comunicazione ? ' Riferimento: ' + dati.comunicazione + '.' : '')));
     } else {
       boxO.className = 'avviso attenzione';
-      icona.className = 'fas fa-triangle-exclamation';
+      icona.firstElementChild.setAttribute('href', '#i-triangle-exclamation');
       forte.textContent = 'Orario delle lezioni provvisorio.';
       var forte2 = document.createElement('strong');
       forte2.textContent = 'verifica le tue prenotazioni';
