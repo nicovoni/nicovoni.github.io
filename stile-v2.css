@@ -611,16 +611,7 @@ h1 {
   gap: 16px;
   margin-bottom: 10px;
 }
-.v2-titolo {
-  font-size: 1.55rem;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  color: var(--text);
-  line-height: 1.2;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-}
+/* Il titolo della settimana non si vede più: resta solo per gli screen reader (classe v2-solo-sr) */
 .v2-comandi { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
 .v2-btn {
@@ -656,15 +647,9 @@ h1 {
 /* Etichetta con i badge della settimana, allineata a sinistra sotto la barra */
 .v2-layout .settimana-label { margin-bottom: 8px; }
 
-/* Mobile: i tab restano; sotto compare una barra compatta con "Primo libero", "Oggi" e le frecce */
+/* Mobile: la barra dei comandi fissa è in fondo al file */
 @media (max-width: 768px) {
   .v2-layout { margin: 0; }
-  .v2-barra { display: flex; height: auto; padding: 0 1rem; }
-  .v2-barra-sx, .v2-cal-apri { display: none; }
-  .v2-comandi { width: 100%; justify-content: space-between; }
-  .v2-comandi #v2-primo-libero { flex: 1; margin-right: 10px; }
-  .v2-btn { height: 40px; }
-  .v2-segmento .v2-btn:not(#v2-oggi) { width: 44px; }
 }
 
 /* ============================================================
@@ -1015,7 +1000,7 @@ h1 {
    CALENDARIO ALLA QUOTA DELLA TABELLA, BARRA A ALTEZZA FISSA, ORA IN CORSO
    ============================================================ */
 :root {
-  --v2-barra-altezza: 60px;   /* titolo 32 + spazio 6 + riga dei badge 22 */
+  --v2-barra-altezza: 32px;   /* una sola riga: badge a sinistra, comandi a destra */
   --v2-barra-spazio: 8px;     /* tra la barra e la tabella */
   --evidenzia-ora: rgba(26, 86, 219, 0.12);
 }
@@ -1024,21 +1009,20 @@ h1 {
 }
 
 @media (min-width: 769px) {
-  /* Barra a griglia: titolo e comandi sulla prima riga, badge sulla seconda per tutta la larghezza.
+  /* Barra a una riga: badge della settimana a sinistra, comandi a destra.
      L'altezza è fissa: né i badge né "Prenotazioni chiuse" spostano la tabella. */
   .v2-barra {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 32px 22px;
-    gap: 6px 16px;
+    grid-template-rows: 32px;
+    gap: 0 16px;
     align-items: center;
     height: var(--v2-barra-altezza);
     margin-bottom: var(--v2-barra-spazio);
   }
   .v2-barra-sx { display: contents; }
-  .v2-titolo { grid-column: 1; grid-row: 1; }
   .v2-comandi { grid-column: 2; grid-row: 1; align-self: center; }
-  .v2-badge-riga { grid-column: 1 / -1; grid-row: 2; }
+  .v2-badge-riga { grid-column: 1; grid-row: 1; }
 }
 
 /* Ora in corso: colonna evidenziata nell'intestazione, insieme alla linea */
@@ -1396,6 +1380,68 @@ h1 {
 .v2-cal-giorno.oggi:hover:not(:disabled):not(.selezionato) { background: var(--cal-selezionato); box-shadow: none; }
 .v2-cal-giorno.selezionato:not(.oggi) { background: transparent; color: var(--primary); font-weight: 700; box-shadow: inset 0 0 0 2px var(--primary); }
 
+/* ---------- Mobile: barra dei comandi FISSA in basso (Primo libero, Oggi, frecce) ---------- */
+@media (max-width: 768px) {
+  .v2-barra-sx, .v2-cal-apri { display: none; }
+  .v2-barra {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    height: auto;
+    margin: 0;
+    padding: 8px 1rem calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-alt);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  }
+  .v2-comandi { width: 100%; align-self: center; justify-content: space-between; }
+  .v2-comandi #v2-primo-libero { flex: 1; margin-right: 10px; }
+  .v2-btn { height: 42px; }
+  .v2-segmento .v2-btn:not(#v2-oggi) { width: 46px; }
+  body { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- Ultimo aggiornamento + pulsante Aggiorna ---------- */
+.v2-aggiornato { display: inline-flex; align-items: center; gap: 10px; }
+.v2-aggiorna { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; font-family: inherit; font-size: 0.78rem; font-weight: 600; color: var(--primary); background: transparent; border: 1px solid var(--border-strong); border-radius: 100px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.v2-aggiorna[hidden] { display: none; }
+.v2-aggiorna:hover:not(:disabled) { background: var(--primary-light); border-color: var(--primary); }
+.v2-aggiorna:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.v2-aggiorna:disabled { opacity: 0.6; cursor: progress; }
+@keyframes v2-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) { .v2-aggiorna.in-corso .ico { animation: v2-gira 0.9s linear infinite; } }
+@media (max-width: 768px) { .v2-aggiornato { justify-content: center; } }
+
+/* ---------- Popover degli slot occupati ---------- */
+.slot { cursor: pointer; }
+.slot:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.v2-pop { position: fixed; z-index: 950; width: 230px; max-width: calc(100vw - 16px); padding: 12px 14px; background: var(--bg-alt); border: 1px solid var(--border); border-left: 4px solid var(--slot-fisso-bordo); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); font-size: 0.85rem; line-height: 1.4; }
+.v2-pop[hidden] { display: none; }
+.v2-pop.pren { border-left-color: var(--slot-pren-bordo); }
+.v2-pop.dada { border-left-color: var(--slot-dada-bordo); }
+.v2-pop-tipo { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+.v2-pop-nome { margin: 2px 0 8px; font-size: 1.05rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.v2-pop-quando { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--text); }
+.v2-pop-data { font-size: 0.82rem; color: var(--text-muted); }
+
+/* ---------- Mini-calendario: puntini delle ore libere ---------- */
+.v2-cal-giorno { position: relative; }
+.v2-cal-punto { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--success); }
+.v2-cal-punto.pieno { background: var(--accent); }
+.v2-cal-giorno.oggi .v2-cal-punto, .v2-cal-giorno.selezionato .v2-cal-punto { box-shadow: 0 0 0 1px #fff; }
+.v2-cal-legenda { display: flex; justify-content: center; gap: 14px; margin-top: 8px; font-size: 0.75rem; color: var(--text-muted); }
+.v2-cal-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.v2-leg-punto { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+.v2-leg-punto.pieno { background: var(--accent); }
+
+/* ---------- Slot appena prenotato (ritorno dalla conferma) ---------- */
+.v2-evidenzia-slot .slot { animation: v2-evidenzia 1.1s ease-out 3; }
+@media (prefers-reduced-motion: reduce) { .v2-evidenzia-slot .slot { animation: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.35); } }
+
 /* ---------- Badge "Oggi" accanto al giorno ---------- */
 .v2-oggi { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 100px; background: var(--cal-selezionato); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
 @media (min-width: 769px) { .v2-oggi { display: block; width: max-content; margin: 3px 0 0; } }
@@ -1424,7 +1470,7 @@ h1 {
   .site-header, .tabs-container, .v2-comandi, .v2-laterale, .v2-linea, .legenda,
   .btn-aggiungi, #toast, #prenota-overlay { display: none !important; }
   .v2-layout, .v2-intestazione { display: block; margin-left: 0; margin-right: 0; }
-  .v2-barra { height: auto; display: block; margin-bottom: 8px; }
+  .v2-barra { position: static; height: auto; display: block; margin-bottom: 8px; }
   .settimana-wrapper { display: none !important; }
   .settimana-wrapper.tab-attiva { display: block !important; }
   .container { box-shadow: none !important; }

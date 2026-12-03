@@ -145,7 +145,7 @@
 
       var baseURL = document.body.getAttribute('data-webapp') || URL_WEBAPP_RISERVA;
       var vaiAllaConferma = function () {
-        window.location.href = buildSafeURL(baseURL, { slotOra: slotOra, slotData: slotData });
+        window.location.href = buildSafeURL(baseURL, { slotOra: slotOra, slotData: slotData, ritorno: window.location.origin + window.location.pathname });
       };
 
       // La pagina di conferma chiede già "Conferma prenotazione": qui ci si ferma solo se c'è un avviso da leggere
@@ -427,14 +427,7 @@
       span.classList.toggle('esaurito', n === 0);
     });
 
-    // Testo completo al passaggio del mouse (le colonne strette lo spezzano)
-    Array.prototype.forEach.call(document.querySelectorAll('.slot:not([title])'), function (s) {
-      var nome = s.querySelector('.slot-titolo');
-      var testo = (s.textContent || '').replace(/\s+/g, ' ').trim();
-      if (s.classList.contains('slot-prenotato')) s.title = 'Prenotato da ' + (nome ? nome.textContent.trim() : testo);
-      else if (s.classList.contains('slot-dada')) s.title = 'DADA: ' + testo;
-      else s.title = 'Orario fisso: ' + testo;
-    });
+    // I dettagli di uno slot occupato si vedono nel popover (clic o Invio sullo slot)
   }
 
   // Pulsanti attivi/disattivi, avviso fascia
@@ -451,6 +444,7 @@
 
     var av = document.getElementById('avviso-fascia');
     if (av) av.classList.toggle('chiuso', !fasciaAperta());
+    scriviEta();
   }
 
   // ---------------------------------------------------------------------------
@@ -540,7 +534,8 @@
   var selezionatoIso = null;     // data scelta ("YYYY-MM-DD"); all'apertura è oggi
   var meseCorrente = null;       // mese mostrato nel calendario: {a: anno, m: 0-11}
   var ultimaSettimanaCal = null; // per spostare il calendario sul mese giusto quando cambia la settimana
-  var ultimaFirmaCal = '';       // evita di ridisegnare se nulla è cambiato
+  var ultimaFirmaCal = '';
+  var versioneDati = 0;          // cresce a ogni aggiornamento dei dati: obbliga a ridisegnare il calendario       // evita di ridisegnare se nulla è cambiato
   var daFocalizzare = null;      // giorno su cui rimettere il focus dopo il ridisegno
 
   function isoDaMs(ms) {
@@ -637,6 +632,22 @@
       if (weekend) b.classList.add('weekend');
       if (weekend || !intervallo || iso < intervallo.da || iso > intervallo.a) b.disabled = true;
 
+      // Puntino: verde = ci sono ore libere, rosso = tutto occupato (solo giorni ancora prenotabili)
+      if (!b.disabled) {
+        var testoGiorno = dataTesto(iso);
+        var celleGiorno = document.querySelectorAll('td[slotdata="' + testoGiorno + '"]');
+        if (celleGiorno.length && anticipoGiorni(testoGiorno) >= ANTICIPO_MIN_GIORNI) {
+          var libere = 0;
+          Array.prototype.forEach.call(celleGiorno, function (td) { if (td.querySelector('.btn-aggiungi')) libere++; });
+          var punto = document.createElement('span');
+          punto.className = 'v2-cal-punto ' + (libere ? 'libero' : 'pieno');
+          punto.setAttribute('aria-hidden', 'true');
+          b.appendChild(punto);
+          b.setAttribute('aria-label', b.getAttribute('aria-label') + ', ' +
+            (libere === 0 ? 'tutto occupato' : (libere === 1 ? '1 ora libera' : libere + ' ore libere')));
+        }
+      }
+
       cella.appendChild(b);
       griglia.appendChild(cella);
     }
@@ -722,7 +733,7 @@
 
     var intervallo = intervalloDisponibile();
     var firma = [meseCorrente.a, meseCorrente.m, selezionatoIso, oggi, chiave,
-                 intervallo ? intervallo.da + intervallo.a : ''].join('|');
+                 intervallo ? intervallo.da + intervallo.a : '', versioneDati].join('|');
     if (firma === ultimaFirmaCal) return;
     ultimaFirmaCal = firma;
     renderCalendario();
@@ -904,6 +915,85 @@
   applicaFiltri();
 
   // ---------------------------------------------------------------------------
+  // AGGIORNAMENTO SENZA RICARICARE: rilegge la pagina e sostituisce solo il corpo delle tabelle.
+  // Se le settimane sono cambiate (es. è passato il lunedì) ricarica la pagina intera.
+  // ---------------------------------------------------------------------------
+  var generataMs = +document.body.getAttribute('data-generata') || 0;
+  var aggiornamentoInCorso = false;
+  var ultimoControllo = Date.now();
+
+  function scriviEta() {
+    var el = document.getElementById('v2-aggiornato-testo');
+    if (!el) return;
+    if (!el.hasAttribute('data-fallback')) el.setAttribute('data-fallback', el.textContent);
+    var esatto = el.getAttribute('data-fallback');
+    el.title = esatto;
+    if (!generataMs) return;
+    var min = Math.floor((Date.now() - generataMs) / 60000);
+    var testo = esatto;
+    if (min < 1) testo = 'Aggiornato poco fa';
+    else if (min < 60) testo = 'Aggiornato ' + min + ' min fa';
+    else if (min < 24 * 60) testo = 'Aggiornato ' + Math.floor(min / 60) + (Math.floor(min / 60) === 1 ? ' ora fa' : ' ore fa');
+    if (el.textContent !== testo) el.textContent = testo;
+  }
+
+  // Restituisce una Promise con true (dati riletti), false (errore o già in corso)
+  function aggiornaDati(silenzioso) {
+    if (aggiornamentoInCorso) return Promise.resolve(false);
+    aggiornamentoInCorso = true;
+    ultimoControllo = Date.now();
+    var btn = document.getElementById('v2-aggiorna');
+    if (btn) { btn.disabled = true; btn.classList.add('in-corso'); }
+    return fetch(window.location.pathname + '?r=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (testo) {
+        var doc = new DOMParser().parseFromString(testo, 'text/html');
+        var nuove = doc.querySelectorAll('.settimana-wrapper');
+        var attuali = document.querySelectorAll('.settimana-wrapper');
+        var uguali = nuove.length > 0 && nuove.length === attuali.length;
+        for (var i = 0; uguali && i < nuove.length; i++) {
+          uguali = nuove[i].id === attuali[i].id && nuove[i].getAttribute('data-lunedi') === attuali[i].getAttribute('data-lunedi');
+        }
+        if (!uguali) { window.location.reload(); return true; }
+        Array.prototype.forEach.call(nuove, function (n, k) {
+          var t0 = attuali[k].querySelector('tbody'), t1 = n.querySelector('tbody');
+          if (t0 && t1) t0.innerHTML = t1.innerHTML;
+        });
+        var nuovaGenerata = +doc.body.getAttribute('data-generata') || 0;
+        var cambiato = nuovaGenerata > generataMs;
+        if (nuovaGenerata) { generataMs = nuovaGenerata; document.body.setAttribute('data-generata', String(nuovaGenerata)); }
+        var t = doc.getElementById('v2-aggiornato-testo'), t0 = document.getElementById('v2-aggiornato-testo');
+        if (t && t0) t0.setAttribute('data-fallback', t.textContent);
+        var s = doc.querySelector('.v2-informazioni .v2-sottotitolo'), s0 = document.querySelector('.v2-informazioni .v2-sottotitolo');
+        if (s && s0) s0.innerHTML = s.innerHTML;
+        versioneDati++;
+        aggiornaStato();
+        if (!silenzioso) mostraToast(cambiato ? 'Orario aggiornato.' : 'Hai già i dati più recenti.');
+        return true;
+      })
+      .catch(function () {
+        if (!silenzioso) mostraToast('Non riesco ad aggiornare ora. Riprova tra poco.');
+        return false;
+      })
+      .then(function (esito) {
+        aggiornamentoInCorso = false;
+        if (btn) { btn.disabled = false; btn.classList.remove('in-corso'); }
+        return esito;
+      });
+  }
+
+  var btnAggiorna = document.getElementById('v2-aggiorna');
+  if (btnAggiorna) {
+    btnAggiorna.hidden = false;
+    btnAggiorna.addEventListener('click', function () { aggiornaDati(false); });
+  }
+  // Tornando sulla scheda dopo più di 5 minuti i dati si rileggono da soli
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && Date.now() - ultimoControllo > 5 * 60000) aggiornaDati(true);
+  });
+  window.v2AggiornaDati = aggiornaDati;
+
+  // ---------------------------------------------------------------------------
   // SWIPE (solo mobile): trascina a sinistra = settimana successiva, a destra = precedente
   // ---------------------------------------------------------------------------
   (function () {
@@ -928,6 +1018,45 @@
 
   aggiornaStato();
   setInterval(aggiornaStato, 30000);
+
+  // ---------------------------------------------------------------------------
+  // RITORNO DALLA CONFERMA: ?giorno=AAAA-MM-GG&ora=N porta alla settimana giusta, evidenzia lo slot e, se la
+  // prenotazione non è ancora in pagina, rilegge i dati ogni 15 secondi (al massimo 6 volte).
+  // ---------------------------------------------------------------------------
+  (function () {
+    var q;
+    try { q = new URLSearchParams(window.location.search); } catch (e) { return; }
+    var iso = q.get('giorno'), ora = q.get('ora');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '') || !/^[1-7]$/.test(ora || '')) return;
+    var testo = dataTesto(iso);
+    var ridotto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function cella() { return document.querySelector('td[slotdata="' + testo + '"][slotora="' + ora + '"]'); }
+    function prenotato() { var c = cella(); return !!(c && c.querySelector('.slot-prenotato')); }
+    function evidenzia(vai) {
+      var c = cella();
+      if (!c) return;
+      if (vai) {
+        selezionatoIso = iso;
+        mostraTab(numeroSettimana(c.closest('.settimana-wrapper')));
+        aggiornaBarra();
+        c.scrollIntoView({ block: 'center', behavior: ridotto ? 'auto' : 'smooth' });
+      }
+      c.classList.add('v2-evidenzia-slot');
+      setTimeout(function () { c.classList.remove('v2-evidenzia-slot'); }, 4500);
+    }
+    try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* indirizzo lasciato com'è */ }
+    evidenzia(true);
+    if (prenotato()) return;
+    mostraToast('Prenotazione inviata. La pagina può metterci un minuto ad aggiornarsi: la controllo io.');
+    var tentativi = 0;
+    var timer = setInterval(function () {
+      tentativi++;
+      aggiornaDati(true).then(function () {
+        if (prenotato()) { clearInterval(timer); evidenzia(false); mostraToast('Prenotazione visibile nell’orario.'); }
+        else if (tentativi >= 6) clearInterval(timer);
+      });
+    }, 15000);
+  })();
 
   // Esporta globalmente
   window.btnprenota = btnprenota;
@@ -988,6 +1117,7 @@ function mostraTab(numero) {
     [12, 50, 13, 40],  // 6ª ora
     [13, 40, 14, 30]   // 7ª ora
   ];
+  window.v2Orari = SLOT; // anche il popover degli slot legge gli orari da qui
 
   function min(h, m) { return h * 60 + m; }
   function p2(n) { return String(n).padStart(2, '0'); }
@@ -1071,6 +1201,94 @@ function mostraTab(numero) {
   scriviOrariIntestazione();
   aggiornaLinea();
 
+})();
+
+// ---------------------------------------------------------------------------
+// POPOVER DEGLI SLOT OCCUPATI: clic (o Invio) su prenotato / orario fisso / DADA mostra chi, quando e a che ora.
+// Si chiude con Esc, con un clic fuori o scorrendo la pagina.
+// ---------------------------------------------------------------------------
+(function () {
+  var GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  var MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  var pop = null, origine = null;
+
+  function p2(n) { return String(n).padStart(2, '0'); }
+  function fascia(ora) {
+    var s = (window.v2Orari || [])[ora - 1];
+    return s ? p2(s[0]) + ':' + p2(s[1]) + '–' + p2(s[2]) + ':' + p2(s[3]) : '';
+  }
+  function dataEstesa(gg) {
+    var p = gg.split('/');
+    var d = new Date(Date.UTC(+p[2], +p[1] - 1, +p[0]));
+    return GIORNI[d.getUTCDay()] + ' ' + (+p[0]) + ' ' + MESI[+p[1] - 1] + ' ' + p[2];
+  }
+  function riga(classe, testo) {
+    var d = document.createElement('div');
+    d.className = classe;
+    d.textContent = testo;
+    return d;
+  }
+  function chiudi(riportaFocus) {
+    if (!pop || pop.hidden) return;
+    pop.hidden = true;
+    if (origine) {
+      origine.setAttribute('aria-expanded', 'false');
+      if (riportaFocus && document.contains(origine)) origine.focus();
+    }
+    origine = null;
+  }
+  function apri(slot) {
+    var td = slot.closest('td');
+    if (!td) return;
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'v2-pop';
+      pop.setAttribute('role', 'dialog');
+      pop.hidden = true;
+      document.body.appendChild(pop);
+    }
+    if (origine) origine.setAttribute('aria-expanded', 'false');
+    var ora = td.getAttribute('slotora'), data = td.getAttribute('slotdata');
+    var tipo = 'Orario fisso', classe = 'fisso';
+    if (slot.classList.contains('slot-prenotato')) { tipo = 'Prenotato da'; classe = 'pren'; }
+    else if (slot.classList.contains('slot-dada')) { tipo = 'DADA'; classe = 'dada'; }
+    var titolo = slot.querySelector('.slot-titolo'), sub = slot.querySelector('.slot-sub');
+    var nome = titolo ? titolo.textContent.trim() : (slot.textContent || '').trim();
+    if (titolo && sub) nome += ' ' + sub.textContent.trim();
+    var f = fascia(+ora);
+
+    pop.textContent = '';
+    pop.className = 'v2-pop ' + classe;
+    pop.appendChild(riga('v2-pop-tipo', tipo));
+    pop.appendChild(riga('v2-pop-nome', nome));
+    pop.appendChild(riga('v2-pop-quando', ora + 'ª ora' + (f ? ' · ' + f : '')));
+    pop.appendChild(riga('v2-pop-data', dataEstesa(data)));
+    pop.setAttribute('aria-label', tipo + ' ' + nome);
+    pop.hidden = false;
+    origine = slot;
+    slot.setAttribute('aria-expanded', 'true');
+
+    var r = slot.getBoundingClientRect();
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    var top = r.bottom + 8;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+
+  document.addEventListener('click', function (e) {
+    var slot = e.target.closest ? e.target.closest('.slot') : null;
+    if (slot) { if (origine === slot) chiudi(false); else apri(slot); return; }
+    if (pop && !pop.hidden && !pop.contains(e.target)) chiudi(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { chiudi(true); return; }
+    var t = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.classList && t.classList.contains('slot')) { e.preventDefault(); t.click(); }
+  });
+  window.addEventListener('scroll', function () { chiudi(false); }, { passive: true });
+  window.addEventListener('resize', function () { chiudi(false); });
 })();
 
 // ---------------------------------------------------------------------------
