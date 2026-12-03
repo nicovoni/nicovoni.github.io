@@ -17,6 +17,11 @@
   // Iniettato una volta sola nel DOM al primo utilizzo.
   // ---------------------------------------------------------------------------
   var dialogIniettato = false;
+  var ultimoFocus = null; // elemento che aveva il focus prima di aprire il dialog (ci si torna alla chiusura)
+
+  // Indirizzo di riserva dell'app web. Quello in uso arriva dalla pagina (data-webapp su <body>, scritto da
+  // pubblicaV2.js dalla proprietà WEBAPP_URL): questo serve solo se la proprietà manca.
+  var URL_WEBAPP_RISERVA = "https://script.google.com/a/macros/isufol.it/s/AKfycbzN1P6AhCc0j47KShHcBnYooPegm2fA0zNbeSXUQymm_7Gv6Kc_blcoh5AZEJf6uO8M/exec";
 
   function iniettatDialog() {
     if (dialogIniettato) return;
@@ -86,7 +91,7 @@
       '  margin-bottom: 22px;',
       '}',
       '#prenota-avviso {',
-      '  font-size: 13px; line-height: 1.5;',
+      '  font-size: 13px; line-height: 1.5; white-space: pre-line;',
       '  color: var(--ambra, #d97706);',
       '  background: rgba(217,119,6,0.12);',
       '  border: 1px solid rgba(217,119,6,0.35);',
@@ -129,19 +134,27 @@
       if (e.target === overlay) chiudiDialog();
     });
 
-    // Chiudi con Escape
+    // Esc chiude; Tab resta tra i due pulsanti del dialog
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') chiudiDialog();
+      var ov = document.getElementById('prenota-overlay');
+      if (!ov || !ov.classList.contains('aperto')) return;
+      if (e.key === 'Escape') { chiudiDialog(); return; }
+      if (e.key !== 'Tab') return;
+      var bottoni = ov.querySelectorAll('button');
+      if (!bottoni.length) return;
+      var primo = bottoni[0], ultimo = bottoni[bottoni.length - 1];
+      if (e.shiftKey && document.activeElement === primo) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primo.focus(); }
+      else if (!ov.contains(document.activeElement)) { e.preventDefault(); primo.focus(); }
     });
   }
 
-  function apriDialog(slotOra, slotData, provvisoria, onConferma) {
+  function apriDialog(slotOra, slotData, avvisi, onConferma) {
     iniettatDialog();
+    ultimoFocus = document.activeElement;
     var avviso = document.getElementById('prenota-avviso');
-    avviso.hidden = !provvisoria;
-    avviso.textContent = provvisoria
-      ? 'Attenzione: l\u2019orario di questa settimana non è definitivo e potrebbe cambiare. Verifica la prenotazione quando esce il nuovo orario.'
-      : '';
+    avviso.hidden = !avvisi.length;
+    avviso.textContent = avvisi.join('\n');
     document.getElementById('prenota-dettagli').innerHTML =
       '<strong>' + sanitizeInput(slotOra) + 'ª ora</strong> del <strong>' + sanitizeInput(slotData) + '</strong>';
 
@@ -167,7 +180,23 @@
 
   function chiudiDialog() {
     var overlay = document.getElementById('prenota-overlay');
-    if (overlay) overlay.classList.remove('aperto');
+    if (!overlay || !overlay.classList.contains('aperto')) return;
+    overlay.classList.remove('aperto');
+    // Il focus torna al "+" cliccato: chi usa la tastiera non riparte dall'inizio della pagina
+    if (ultimoFocus && document.contains(ultimoFocus) && ultimoFocus.focus) ultimoFocus.focus();
+    ultimoFocus = null;
+  }
+
+  // Messaggio breve in alto (al posto di alert(), che il browser può bloccare). #toast è nella pagina.
+  var timerToast = null;
+  function mostraToast(testo) {
+    var t = document.getElementById('toast');
+    if (!t) { alert(testo); return; }
+    t.setAttribute('role', 'status');
+    t.textContent = testo;
+    t.classList.add('show');
+    clearTimeout(timerToast);
+    timerToast = setTimeout(function () { t.classList.remove('show'); }, 5000);
   }
 
   // ---------------------------------------------------------------------------
@@ -189,21 +218,28 @@
 
       var msgBlocco = verificaPrenotabile(slotData);
       if (msgBlocco) {
-        alert(msgBlocco);
+        mostraToast(msgBlocco);
         return;
       }
       var wrapper = cella.closest('.settimana-wrapper');
       var provvisoria = !!(wrapper && wrapper.classList.contains('provvisoria'));
+      var prova = document.body.getAttribute('data-prova') === '1';
 
-      apriDialog(slotOra, slotData, provvisoria, function () {
-        var baseURL = "https://script.google.com/a/macros/isufol.it/s/AKfycbzN1P6AhCc0j47KShHcBnYooPegm2fA0zNbeSXUQymm_7Gv6Kc_blcoh5AZEJf6uO8M/exec";
-        var url = buildSafeURL(baseURL, { slotOra: slotOra, slotData: slotData });
-        window.location.href = url;
-      });
+      var baseURL = document.body.getAttribute('data-webapp') || URL_WEBAPP_RISERVA;
+      var vaiAllaConferma = function () {
+        window.location.href = buildSafeURL(baseURL, { slotOra: slotOra, slotData: slotData });
+      };
+
+      // La pagina di conferma chiede già "Conferma prenotazione": qui ci si ferma solo se c'è un avviso da leggere
+      var avvisi = [];
+      if (provvisoria) avvisi.push('Attenzione: l\u2019orario di questa settimana non è definitivo e potrebbe cambiare. Verifica la prenotazione quando esce il nuovo orario.');
+      if (prova) avvisi.push('Versione di prova: la prenotazione è reale e comparirà anche sulla pagina ufficiale.');
+      if (avvisi.length) apriDialog(slotOra, slotData, avvisi, vaiAllaConferma);
+      else vaiAllaConferma();
 
     } catch (error) {
       console.error("Errore durante la prenotazione:", error);
-      alert("Si è verificato un errore durante la prenotazione. Riprova più tardi.");
+      mostraToast("Si è verificato un errore durante la prenotazione. Riprova più tardi.");
     }
   }
 
@@ -265,10 +301,14 @@
   }
 
   // Restituisce '' se prenotabile, altrimenti il motivo del blocco
-  function verificaPrenotabile(slotData) {
+  // Giorni da oggi (a Roma) alla data "gg/mm/aaaa" di uno slot: 0 = oggi, negativo = passato
+  function anticipoGiorni(slotData) {
     var p = slotData.split('/');
-    var oggi = adessoRoma().slice(0, 10); // data di oggi a Roma
-    var anticipo = giorniDaIso(p[2] + '-' + p[1] + '-' + p[0]) - giorniDaIso(oggi);
+    return giorniDaIso(p[2] + '-' + p[1] + '-' + p[0]) - giorniDaIso(adessoRoma().slice(0, 10));
+  }
+
+  function verificaPrenotabile(slotData) {
+    var anticipo = anticipoGiorni(slotData);
     if (anticipo < ANTICIPO_MIN_GIORNI) {
       return 'Non è possibile prenotare per oggi o per giorni passati: serve almeno un giorno di anticipo.';
     }
@@ -433,9 +473,46 @@
     }
   }
 
+  // Per ogni giorno: quante ore libere restano (solo se il giorno è prenotabile), e quali giorni non lo sono più
+  // (oggi e i giorni passati: celle ombreggiate). Si rifà a ogni controllo, ma tocca il DOM solo se qualcosa cambia.
+  function aggiornaGiorni() {
+    Array.prototype.forEach.call(document.querySelectorAll('.settimana-wrapper tbody tr'), function (tr) {
+      var cella = tr.querySelector('td[slotdata]');
+      var etichetta = tr.firstElementChild;
+      if (!cella || !etichetta) return;
+      var passato = anticipoGiorni(cella.getAttribute('slotdata')) < ANTICIPO_MIN_GIORNI;
+      tr.classList.toggle('v2-giorno-passato', passato);
+      Array.prototype.forEach.call(tr.querySelectorAll('td[slotdata]'), function (td) {
+        td.classList.toggle('v2-passato', passato);
+      });
+
+      var span = etichetta.querySelector('.v2-libere');
+      if (passato) { if (span) span.parentNode.removeChild(span); return; }
+      var n = tr.querySelectorAll('.btn-aggiungi').length;
+      var testo = n === 0 ? 'tutto occupato' : (n === 1 ? '1 libera' : n + ' libere');
+      if (!span) {
+        span = document.createElement('span');
+        span.className = 'v2-libere';
+        etichetta.appendChild(span);
+      }
+      if (span.textContent !== testo) span.textContent = testo;
+      span.classList.toggle('esaurito', n === 0);
+    });
+
+    // Testo completo al passaggio del mouse (le colonne strette lo spezzano)
+    Array.prototype.forEach.call(document.querySelectorAll('.slot:not([title])'), function (s) {
+      var nome = s.querySelector('.slot-titolo');
+      var testo = (s.textContent || '').replace(/\s+/g, ' ').trim();
+      if (s.classList.contains('slot-prenotato')) s.title = 'Prenotato da ' + (nome ? nome.textContent.trim() : testo);
+      else if (s.classList.contains('slot-dada')) s.title = 'DADA: ' + testo;
+      else s.title = 'Orario fisso: ' + testo;
+    });
+  }
+
   // Pulsanti attivi/disattivi, avviso fascia
   function aggiornaStato() {
     aggiornaSettimane();
+    aggiornaGiorni();
 
     document.querySelectorAll('.btn-aggiungi').forEach(function (b) {
       var data = b.parentNode ? b.parentNode.getAttribute('slotdata') : null;
@@ -823,6 +900,80 @@
       });
     }
   })();
+
+  // ---------------------------------------------------------------------------
+  // PRIMO SLOT LIBERO: porta alla prima ora libera prenotabile (con l'anticipo richiesto) tra le settimane mostrate
+  // ---------------------------------------------------------------------------
+  function vaiPrimoLibero() {
+    var trovato = null;
+    settimaneVisibili().some(function (w) {
+      if (w.classList.contains('passata')) return false;
+      return Array.prototype.some.call(w.querySelectorAll('.btn-aggiungi'), function (b) {
+        var data = b.parentNode && b.parentNode.getAttribute('slotdata');
+        if (data && anticipoGiorni(data) >= ANTICIPO_MIN_GIORNI) { trovato = b; return true; }
+        return false;
+      });
+    });
+    if (!trovato) { mostraToast('Nessuna ora libera nelle settimane mostrate.'); return; }
+
+    var cella = trovato.parentNode;
+    var data = cella.getAttribute('slotdata');
+    var p = data.split('/');
+    selezionatoIso = p[2] + '-' + p[1] + '-' + p[0];
+    mostraTab(numeroSettimana(cella.closest('.settimana-wrapper')));
+    aggiornaBarra();
+
+    var ridotto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cella.scrollIntoView({ block: 'center', behavior: ridotto ? 'auto' : 'smooth' });
+    cella.classList.add('v2-evidenzia-slot');
+    setTimeout(function () { cella.classList.remove('v2-evidenzia-slot'); }, 2800);
+
+    if (!trovato.disabled) trovato.focus({ preventScroll: true });
+    else mostraToast(verificaPrenotabile(data)); // ad esempio fuori dalla fascia oraria delle prenotazioni
+  }
+
+  var btnPrimoLibero = document.getElementById('v2-primo-libero');
+  if (btnPrimoLibero) btnPrimoLibero.addEventListener('click', vaiPrimoLibero);
+
+  // ---------------------------------------------------------------------------
+  // SCORCIATOIE (solo desktop): ← settimana precedente, → successiva, T oggi
+  // ---------------------------------------------------------------------------
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var k = e.key;
+    if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 't' && k !== 'T') return;
+    var t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, #v2-cal-griglia, #v2-notifiche-pannello, #prenota-overlay')) return;
+    if (t && t.isContentEditable) return;
+    var ov = document.getElementById('prenota-overlay');
+    if (ov && ov.classList.contains('aperto')) return;
+    var barra = document.getElementById('v2-barra');
+    if (!barra || barra.offsetParent === null) return; // barra nascosta (mobile): niente scorciatoie
+    e.preventDefault();
+    if (k === 'ArrowLeft') vaiSettimana(-1);
+    else if (k === 'ArrowRight') vaiSettimana(1);
+    else vaiOggi();
+  });
+
+  // ---------------------------------------------------------------------------
+  // FILTRO DELLA LEGENDA: le caselle del pannello laterale nascondono o mostrano libero / prenotato / orario fisso / DADA.
+  // Vale solo da 1180 px in su, dove il pannello si vede: sotto, tutto torna visibile. Lo stato non viene salvato.
+  // ---------------------------------------------------------------------------
+  var mqFiltri = window.matchMedia ? window.matchMedia('(min-width: 1180px)') : null;
+  function applicaFiltri() {
+    var attivi = !mqFiltri || mqFiltri.matches;
+    Array.prototype.forEach.call(document.querySelectorAll('.v2-filtro'), function (c) {
+      document.body.classList.toggle('v2-nasc-' + c.getAttribute('data-filtro'), attivi && !c.checked);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.v2-filtro'), function (c) {
+    c.addEventListener('change', applicaFiltri);
+  });
+  if (mqFiltri) {
+    if (mqFiltri.addEventListener) mqFiltri.addEventListener('change', applicaFiltri);
+    else if (mqFiltri.addListener) mqFiltri.addListener(applicaFiltri);
+  }
+  applicaFiltri();
 
   aggiornaStato();
   setInterval(aggiornaStato, 30000);
