@@ -32,7 +32,7 @@
     overlay.id = 'prenota-overlay';
     overlay.innerHTML = [
       '<div id="prenota-dialog" role="dialog" aria-modal="true" aria-labelledby="prenota-titolo">',
-      '  <div id="prenota-icon">📅</div>',
+      '  <div id="prenota-icon"><svg class="ico" aria-hidden="true"><use href="#i-calendar-check"/></svg></div>',
       '  <div id="prenota-titolo">Conferma prenotazione</div>',
       '  <div id="prenota-dettagli"></div>',
       '  <div id="prenota-avviso" hidden></div>',
@@ -45,89 +45,7 @@
 
     document.body.appendChild(overlay);
 
-    // Stili iniettati inline così non dipendono dall'ordine di caricamento del CSS
-    var style = document.createElement('style');
-    style.textContent = [
-      '#prenota-overlay {',
-      '  position: fixed; inset: 0;',
-      '  background: rgba(0,0,0,0.45);',
-      '  display: flex; align-items: center; justify-content: center;',
-      '  z-index: 9999;',
-      '  opacity: 0; visibility: hidden;',
-      '  transition: opacity 0.2s ease, visibility 0s linear 0.2s;',
-      '  padding: 16px;',
-      '}',
-      '#prenota-overlay.aperto {',
-      '  opacity: 1; visibility: visible;',
-      '  transition: opacity 0.2s ease;',
-      '}',
-      '#prenota-dialog {',
-      '  background: var(--bg-alt, #fff);',
-      '  border: 1px solid var(--border, #e5e7eb);',
-      '  border-radius: var(--radius, 12px);',
-      '  box-shadow: var(--shadow-lg, 0 8px 32px rgba(0,0,0,0.15));',
-      '  padding: 28px 28px 24px;',
-      '  width: 100%; max-width: 340px;',
-      '  text-align: center;',
-      '  transform: translateY(8px);',
-      '  transition: transform 0.2s ease;',
-      '}',
-      '#prenota-overlay.aperto #prenota-dialog {',
-      '  transform: translateY(0);',
-      '}',
-      '#prenota-icon {',
-      '  font-size: 32px; margin-bottom: 10px;',
-      '}',
-      '#prenota-titolo {',
-      '  font-family: var(--font, inherit);',
-      '  font-size: 16px; font-weight: 700;',
-      '  color: var(--text, #111827);',
-      '  margin-bottom: 8px;',
-      '}',
-      '#prenota-dettagli {',
-      '  font-size: 14px;',
-      '  color: var(--text-muted, #6b7280);',
-      '  line-height: 1.6;',
-      '  margin-bottom: 22px;',
-      '}',
-      '#prenota-avviso {',
-      '  font-size: 13px; line-height: 1.5; white-space: pre-line;',
-      '  color: var(--ambra, #d97706);',
-      '  background: rgba(217,119,6,0.12);',
-      '  border: 1px solid rgba(217,119,6,0.35);',
-      '  border-radius: var(--radius-sm, 8px);',
-      '  padding: 8px 10px; margin: -8px 0 18px;',
-      '}',
-      '#prenota-avviso[hidden] { display: none; }',
-      '#prenota-dettagli strong {',
-      '  color: var(--text, #111827);',
-      '  font-weight: 600;',
-      '}',
-      '#prenota-azioni {',
-      '  display: flex; gap: 10px;',
-      '}',
-      '#prenota-btn-annulla {',
-      '  flex: 1; padding: 10px;',
-      '  background: var(--bg, #f3f4f6);',
-      '  border: 1px solid var(--border, #e5e7eb);',
-      '  border-radius: var(--radius-sm, 8px);',
-      '  font-size: 14px; font-weight: 600;',
-      '  color: var(--text-muted, #6b7280);',
-      '  cursor: pointer;',
-      '  font-family: inherit;',
-      '}',
-      '#prenota-btn-conferma {',
-      '  flex: 1; padding: 10px;',
-      '  background: var(--primary, #1a56db);',
-      '  border: none;',
-      '  border-radius: var(--radius-sm, 8px);',
-      '  font-size: 14px; font-weight: 600;',
-      '  color: #fff;',
-      '  cursor: pointer;',
-      '  font-family: inherit;',
-      '}',
-    ].join('\n');
-    document.head.appendChild(style);
+    // Gli stili del dialog sono in stile-v2.css (#prenota-overlay, #prenota-dialog, ...)
 
     // Chiudi cliccando l'overlay fuori dal dialog
     overlay.addEventListener('click', function (e) {
@@ -482,6 +400,16 @@
       if (!cella || !etichetta) return;
       var passato = anticipoGiorni(cella.getAttribute('slotdata')) < ANTICIPO_MIN_GIORNI;
       tr.classList.toggle('v2-giorno-passato', passato);
+      var eOggi = anticipoGiorni(cella.getAttribute('slotdata')) === 0;
+      var segnoOggi = etichetta.querySelector('.v2-oggi');
+      if (eOggi && !segnoOggi) {
+        segnoOggi = document.createElement('span');
+        segnoOggi.className = 'v2-oggi';
+        segnoOggi.textContent = 'Oggi';
+        etichetta.appendChild(segnoOggi);
+      } else if (!eOggi && segnoOggi) {
+        segnoOggi.parentNode.removeChild(segnoOggi);
+      }
       Array.prototype.forEach.call(tr.querySelectorAll('td[slotdata]'), function (td) {
         td.classList.toggle('v2-passato', passato);
       });
@@ -975,6 +903,29 @@
   }
   applicaFiltri();
 
+  // ---------------------------------------------------------------------------
+  // SWIPE (solo mobile): trascina a sinistra = settimana successiva, a destra = precedente
+  // ---------------------------------------------------------------------------
+  (function () {
+    var area = document.querySelector('.v2-principale');
+    if (!area) return;
+    var x0 = null, y0 = null;
+    area.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    }, { passive: true });
+    area.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      x0 = null;
+      if (!window.matchMedia('(max-width: 768px)').matches) return;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return; // solo gesti netti in orizzontale
+      var ov = document.getElementById('prenota-overlay');
+      if (ov && ov.classList.contains('aperto')) return;
+      vaiSettimana(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  })();
+
   aggiornaStato();
   setInterval(aggiornaStato, 30000);
 
@@ -1231,8 +1182,11 @@ function mostraTab(numero) {
 
     var titolo = document.createElement('span');
     titolo.className = 'v2-notifica-titolo';
-    var icona = document.createElement('i');
-    icona.className = n.tipo === 'rettifica' ? 'fas fa-bullhorn' : 'fas fa-rotate';
+    var icona = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icona.setAttribute('class', 'ico');
+    var uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    uso.setAttribute('href', n.tipo === 'rettifica' ? '#i-bullhorn' : '#i-rotate');
+    icona.appendChild(uso);
     icona.setAttribute('aria-hidden', 'true');
     titolo.appendChild(icona);
     titolo.appendChild(document.createTextNode(n.titolo || ''));

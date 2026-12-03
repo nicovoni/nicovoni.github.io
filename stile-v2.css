@@ -8,24 +8,23 @@
 /* VERSIONE DI PROVA (labmultiv2.html). Copia autonoma di stile.css: non dipende da stile.css.
    Differenze: una sola settimana visibile con barra di navigazione, 7ª ora come le altre. */
 
-/* I font (Outfit, JetBrains Mono) li carica il <link> scritto da pubblicaV2.js, con preconnect.
-   Per incorporarli nel progetto (senza contattare Google): scarica i file .woff2, mettili in una cartella "fonts/"
-   accanto a questo file, togli i <link> dei font da pubblicaV2.js e usa dichiarazioni di questo tipo:
-     @font-face { font-family: 'Outfit'; font-weight: 400 700; font-display: swap; src: url('fonts/outfit-latin.woff2') format('woff2'); }
-     @font-face { font-family: 'JetBrains Mono'; font-weight: 400 500; font-display: swap; src: url('fonts/jetbrains-mono-latin.woff2') format('woff2'); } */
+/* Font ospitati nel repository (cartella fonts/, accanto a questo file): nessuna richiesta a Google.
+   Sono i file "latin" variabili di Fontsource (licenza OFL). */
+@font-face { font-family: 'Outfit'; font-weight: 100 900; font-style: normal; font-display: swap; src: url('fonts/outfit-latin.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-style: normal; font-display: swap; src: url('fonts/jetbrains-mono-latin.woff2') format('woff2'); }
 
 /* ---------- VARIABILI GLOBALI ---------- */
 :root {
   --primary: #1a56db;
   --primary-hover: #1446b8;
   --primary-light: #e8f0fe;
-  --accent: #c0392b;
+  --accent: #dc2626;
   --accent-light: #fdecea;
   --success: #0e9f6e;
   --success-light: #e8f5f0;
   --text: #111827;
-  --text-muted: #6b7280;
-  --text-light: #9ca3af;
+  --text-muted: #4b5563;
+  --text-light: #6b7280;
   --bg: #f3f4f6;
   --bg-alt: #ffffff;
   --bg-hover: #f0f4ff;
@@ -40,6 +39,7 @@
   --radius-xs: 6px;
 
   /* Settimana corrente */
+  --ring: rgba(26, 86, 219, 0.25);
   --current-week-border: #1a56db;
   --current-week-bg: #f0f5ff;
   --current-week-header: #e8f0fe;
@@ -56,8 +56,8 @@
     --success: #34d399;
     --success-light: #0d2e22;
     --text: #f1f5f9;
-    --text-muted: #94a3b8;
-    --text-light: #64748b;
+    --text-muted: #a9b6c9;
+    --text-light: #8d9bb0;
     --bg: #0f172a;
     --bg-alt: #1e293b;
     --bg-hover: #1e2d4a;
@@ -67,11 +67,16 @@
     --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
     --shadow: 0 4px 16px rgba(0,0,0,0.4);
     --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+    --ring: rgba(79, 134, 247, 0.4);
     --current-week-border: #4f86f7;
     --current-week-bg: #1a2540;
     --current-week-header: #1e2d4a;
   }
 }
+
+/* ---------- ICONE (sprite SVG inline scritto da pubblicaV2.js) ---------- */
+.ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.125em; flex-shrink: 0; }
+.v2-campanello .ico { font-size: 16px; }
 
 /* ---------- RESET BASE ---------- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -118,7 +123,7 @@ a:hover { color: var(--primary-hover); }
   text-decoration: none;
 }
 
-.site-header .logo i {
+.site-header .logo .ico {
   font-size: 18px;
   color: var(--primary);
 }
@@ -154,13 +159,6 @@ h1 {
   letter-spacing: -0.02em;
 }
 
-.page-subtitle {
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  margin-bottom: 2rem;
-}
-
 /* ---------- WRAPPER SETTIMANA ---------- */
 .settimana-wrapper {
   width: 92%;
@@ -188,7 +186,7 @@ h1 {
 .badge-corrente {
   background: var(--primary);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 2px 8px;
@@ -262,7 +260,7 @@ h1 {
   background: transparent;
   color: var(--primary);
   border: 1.5px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-size: 16px;
   font-weight: 400;
   cursor: pointer;
@@ -298,7 +296,7 @@ h1 {
   outline: none;
   opacity: 1;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25);
+  box-shadow: 0 0 0 3px var(--ring);
 }
 
 /* ---------- TOAST ---------- */
@@ -448,11 +446,16 @@ h1 {
 
   .btn-aggiungi {
     margin-left: auto;
-    /* dimensioni e stile ereditati dal blocco base — già 28px */
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
   }
 
   .site-header { padding: 0 1rem; }
   .site-header .logo span { display: none; }
+  .site-header .btn-home span { display: none; }
+  .site-header .btn-home { padding: 0; width: 36px; height: 34px; justify-content: center; }
+  .site-header .btn-home .ico { font-size: 16px; }
 }
 
 @media (min-width: 769px) {
@@ -473,7 +476,7 @@ h1 {
   background: rgba(217, 119, 6, 0.14);
   color: var(--ambra);
   border: 1px solid rgba(217, 119, 6, 0.4);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 2px 8px;
@@ -493,17 +496,6 @@ h1 {
   background: var(--ambra);
 }
 
-.info-orario,
-.avviso-fascia {
-  width: 92%;
-  max-width: 980px;
-  margin: -1.25rem auto 1rem;
-  text-align: center;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-.avviso-fascia { margin-top: 0; margin-bottom: 1.5rem; }
-.avviso-fascia.chiuso { color: var(--ambra); font-weight: 600; }
 
 .btn-aggiungi:disabled,
 .btn-aggiungi:disabled:hover {
@@ -525,7 +517,7 @@ h1 {
   background: transparent;
   color: var(--primary);
   border: 1px solid var(--primary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 2px 8px;
@@ -537,7 +529,7 @@ h1 {
   background: var(--bg);
   color: var(--text-muted);
   border: 1px solid var(--border-strong);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 2px 8px;
@@ -566,7 +558,7 @@ h1 {
 .leg-box {
   width: 20px;
   height: 20px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   display: inline-grid;
   place-items: center;
@@ -620,11 +612,14 @@ h1 {
   margin-bottom: 10px;
 }
 .v2-titolo {
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
   color: var(--text);
-  line-height: 1.3;
+  line-height: 1.2;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
 }
 .v2-comandi { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
@@ -645,13 +640,9 @@ h1 {
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .v2-btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--primary); color: var(--primary); }
-.v2-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25); }
+.v2-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .v2-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-.v2-frecce { display: inline-flex; }
-.v2-frecce .v2-btn { width: 34px; padding: 0; font-size: 1.3rem; line-height: 1; padding-bottom: 2px; }
-.v2-frecce .v2-btn:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
-.v2-frecce .v2-btn:last-child { border-radius: 0 var(--radius-xs) var(--radius-xs) 0; margin-left: -1px; }
 
 /* Schermi medi: celle più compatte, così i cognomi lunghi non vanno a capo a metà parola */
 @media (min-width: 769px) and (max-width: 1000px) {
@@ -665,10 +656,15 @@ h1 {
 /* Etichetta con i badge della settimana, allineata a sinistra sotto la barra */
 .v2-layout .settimana-label { margin-bottom: 8px; }
 
-/* Mobile: nessuna barra (restano i tab di sempre) */
+/* Mobile: i tab restano; sotto compare una barra compatta con "Primo libero", "Oggi" e le frecce */
 @media (max-width: 768px) {
-  .v2-barra { display: none; }
   .v2-layout { margin: 0; }
+  .v2-barra { display: flex; height: auto; padding: 0 1rem; }
+  .v2-barra-sx, .v2-cal-apri { display: none; }
+  .v2-comandi { width: 100%; justify-content: space-between; }
+  .v2-comandi #v2-primo-libero { flex: 1; margin-right: 10px; }
+  .v2-btn { height: 40px; }
+  .v2-segmento .v2-btn:not(#v2-oggi) { width: 44px; }
 }
 
 /* ============================================================
@@ -678,7 +674,7 @@ h1 {
   --slot-pren-bg: #e6f0fe;   --slot-pren-bordo: #93bdf4;  --slot-pren-testo: #1e40af;   /* prenotato: blu */
   --slot-fisso-bg: #eceef1;  --slot-fisso-bordo: #a3aab5; --slot-fisso-testo: #374151;   /* orario fisso: grigio */
   --slot-dada-bg: #fdeaf4;   --slot-dada-bordo: #f5a3cc;  --slot-dada-testo: #be185d;    /* DADA: rosa */
-  --linea-ora: #e11d48;
+  --linea-ora: var(--accent);
   --evidenzia-riga: rgba(26, 86, 219, 0.06);
 }
 @media (prefers-color-scheme: dark) {
@@ -686,14 +682,13 @@ h1 {
     --slot-pren-bg: #1e3a5f;   --slot-pren-bordo: #4f86f7;  --slot-pren-testo: #bfdbfe;
     --slot-fisso-bg: #334155;  --slot-fisso-bordo: #94a3b8; --slot-fisso-testo: #e2e8f0;
     --slot-dada-bg: #4c1d3a;   --slot-dada-bordo: #f472b6;  --slot-dada-testo: #fbcfe8;
-    --linea-ora: #fb7185;
     --evidenzia-riga: rgba(79, 134, 247, 0.14);
   }
 }
 
 /* Mobile: lo slot resta testo semplice dentro la riga (i colori li dà la cella, come prima) */
 .slot { display: inline; }
-.slot i { display: none; }
+.slot .ico { display: none; }
 
 @media (min-width: 769px) {
   /* La cella non è più colorata: il colore sta nel rettangolo (slot) */
@@ -708,13 +703,13 @@ h1 {
     min-height: 46px;
     padding: 6px 9px;
     border: 1px solid;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     text-align: left;
     font-size: 0.8rem;
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
-  .slot i { display: inline-block; flex-shrink: 0; font-size: 0.72rem; opacity: 0.85; }
+  .slot .ico { display: inline-block; flex-shrink: 0; font-size: 0.9rem; opacity: 0.85; }
   .slot span { min-width: 0; }
 
   .slot-prenotato { background: var(--slot-pren-bg);  border-color: var(--slot-pren-bordo);  color: var(--slot-pren-testo);  font-weight: 600; }
@@ -732,7 +727,7 @@ h1 {
 
 /* Sotto 1280 px le colonne sono strette: si toglie l'icona per lasciare spazio ai cognomi */
 @media (min-width: 769px) and (max-width: 1279px) {
-  .slot i { display: none; }
+  .slot .ico { display: none; }
 }
 
 /* ============================================================
@@ -742,7 +737,7 @@ h1 {
   display: block;
   margin-top: 2px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -834,7 +829,7 @@ h1 {
   transition: background 0.15s ease, color 0.15s ease;
 }
 .v2-cal-nav button:hover:not(:disabled) { background: var(--primary-light); color: var(--primary); }
-.v2-cal-nav button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25); }
+.v2-cal-nav button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .v2-cal-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
 
 .v2-cal-sett,
@@ -842,7 +837,7 @@ h1 {
 .v2-cal-sett { margin-bottom: 4px; }
 .v2-cal-sett span {
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-light);
   padding: 2px 0;
@@ -892,7 +887,7 @@ h1 {
 .v2-info { display: flex; flex-direction: column; gap: 7px; margin: 0; font-size: 0.86rem; }
 .v2-riga { display: grid; grid-template-columns: 140px 1fr; column-gap: 12px; align-items: baseline; }
 .v2-riga dt { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-muted); }
-.v2-riga dt i { width: 14px; text-align: center; font-size: 0.8rem; }
+.v2-riga dt .ico { font-size: 0.95rem; }
 .v2-riga dd { margin: 0; color: var(--text); }
 .v2-riga dd .badge-provvisoria,
 .v2-riga dd .v2-badge { margin-left: 8px; vertical-align: 1px; }
@@ -900,7 +895,7 @@ h1 {
 
 .v2-badge {
   display: inline-block;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 2px 8px;
@@ -952,7 +947,7 @@ h1 {
   .v2-riga { display: block; }
   .v2-riga dt { display: inline; }
   .v2-riga dt span::after { content: ':'; margin-right: 4px; }   /* "Orario: …", "Prenotazioni: …" */
-  .v2-riga dt i { display: inline-block; margin-right: 6px; }
+  .v2-riga dt .ico { display: inline-block; margin-right: 6px; }
   .v2-riga dd { display: inline; }
   .v2-intestazione .legenda { width: 100%; margin: 14px 0 0; }
 }
@@ -961,7 +956,6 @@ h1 {
    La barra ha sempre la stessa altezza, con o senza badge: la tabella non si sposta cambiando settimana. */
 .v2-barra { align-items: flex-start; margin-bottom: 8px; }
 .v2-barra-sx { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.v2-titolo { min-height: 32px; display: flex; align-items: center; }
 .v2-badge-riga { display: flex; align-items: center; gap: 8px; height: 22px; overflow: hidden; white-space: nowrap; }
 .v2-comandi { align-self: flex-start; }
 
@@ -984,6 +978,7 @@ h1 {
   .container th:first-child,
   .container td:first-child { width: 128px; }
   .slot { min-height: 52px; font-size: 0.88rem; padding: 8px 12px; }
+  .btn-aggiungi { min-height: 52px; }
 }
 
 /* ============================================================
@@ -997,7 +992,7 @@ h1 {
   border-top: 1px solid var(--border);
 }
 .v2-informazioni-titolo {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1085,7 +1080,7 @@ h1 {
 }
 .v2-campanello:hover,
 .v2-campanello[aria-expanded="true"] { background: var(--bg-alt); border-color: var(--border-strong); color: var(--text); }
-.v2-campanello:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25); }
+.v2-campanello:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 /* Contatore rosso: resta finché ci sono notifiche non lette */
 .v2-contatore {
@@ -1152,7 +1147,7 @@ h1 {
   cursor: pointer;
 }
 .v2-notifiche-tutte:hover { background: var(--primary-light); }
-.v2-notifiche-tutte:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.25); }
+.v2-notifiche-tutte:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 .v2-notifiche-elenco { list-style: none; max-height: min(70vh, 420px); overflow-y: auto; }
 .v2-notifiche-elenco li + li { border-top: 1px solid var(--border); }
@@ -1190,8 +1185,8 @@ h1 {
 
 .v2-notifica-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .v2-notifica-titolo { font-weight: 600; color: var(--text); }
-.v2-notifica-titolo i { width: 16px; margin-right: 4px; font-size: 0.78rem; color: var(--text-muted); }
-.v2-notifica.non-letta .v2-notifica-titolo i { color: var(--primary); }
+.v2-notifica-titolo .ico { margin-right: 6px; font-size: 0.95rem; vertical-align: -0.15em; color: var(--text-muted); }
+.v2-notifica.non-letta .v2-notifica-titolo .ico { color: var(--primary); }
 .v2-notifica-quando { font-weight: 400; color: var(--text-muted); }
 .v2-notifica-testo { overflow-wrap: anywhere; }
 
@@ -1214,7 +1209,7 @@ h1 {
 
 
 /* ============================================================
-   AVVICINAMENTO ALLO SCREENSHOT DI RIFERIMENTO
+   TESTATA, COMANDI E GRIGLIA PIATTA
    Testata scura, griglia piatta con intestazioni fisse, pannello laterale unico con filtri,
    barra dei comandi raggruppata, giorni non prenotabili ombreggiati.
    (Blocco in fondo: ha la precedenza sulle regole sopra a parità di specificità.)
@@ -1236,7 +1231,7 @@ h1 {
 /* ---------- Testata scura (campanello e Home restano leggibili) ---------- */
 .site-header { background: var(--testata-bg); border-bottom: 0; }
 .site-header .logo { color: #fff; }
-.site-header .logo i { color: #9db8ff; }
+.site-header .logo .ico { color: #9db8ff; }
 .site-header .btn-home {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.18);
@@ -1262,7 +1257,6 @@ h1 {
 }
 
 /* ---------- Barra: titolo più grande e leggero; Oggi e frecce in un unico gruppo ---------- */
-.v2-titolo { font-size: 1.55rem; font-weight: 400; letter-spacing: -0.015em; line-height: 1.2; }
 
 .v2-segmento { display: inline-flex; }
 .v2-segmento .v2-btn { border-radius: 0; margin-left: -1px; }
@@ -1273,7 +1267,7 @@ h1 {
 .v2-segmento .v2-btn:focus-visible { position: relative; z-index: 1; }
 
 /* ---------- Ore libere per giorno (sotto il nome del giorno) ---------- */
-.v2-libere { display: block; margin-top: 1px; font-size: 0.68rem; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
+.v2-libere { display: block; margin-top: 1px; font-size: 0.75rem; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
 .v2-libere.esaurito { color: var(--accent); }
 @media (max-width: 768px) {
   .v2-libere { display: inline; margin: 0 0 0 8px; font-size: 0.75rem; }
@@ -1307,11 +1301,16 @@ h1 {
   }
   .container thead th:first-child { left: 0; z-index: 6; font-weight: 500; color: var(--text-muted); }
   .container tbody td:first-child { position: sticky; left: 0; z-index: 4; }
-  .container thead th .v2-orario { margin-top: 1px; font-size: 0.66rem; }
+  .container thead th .v2-orario { margin-top: 1px; font-size: 0.72rem; }
+
+  /* Cella libera: occupa tutta la cella (stessa misura degli slot) ed è più visibile */
+  .container tbody td:not(:first-child) { padding: 5px; }
+  .btn-aggiungi { width: 100%; min-height: 46px; font-size: 20px; border-style: dashed; border-radius: var(--radius-sm); opacity: 0.7; }
+  .btn-aggiungi:hover, .btn-aggiungi:focus-visible { border-style: solid; }
 
   /* Slot: angoli più piccoli, etichetta sopra il nome di chi ha prenotato */
-  .slot { border-radius: 5px; }
-  .slot-etichetta { display: block; font-size: 0.66rem; font-weight: 500; line-height: 1.2; opacity: 0.85; }
+  .slot { border-radius: var(--radius-sm); }
+  .slot-etichetta { display: block; font-size: 0.72rem; font-weight: 500; line-height: 1.2; opacity: 0.9; }
 
   /* Giorni non più prenotabili (oggi e passati): ombreggiatura a righe leggere dietro alle celle */
   td.v2-passato::before {
@@ -1396,6 +1395,27 @@ h1 {
 .v2-cal-giorno.oggi { background: var(--cal-selezionato); color: #fff; font-weight: 700; }
 .v2-cal-giorno.oggi:hover:not(:disabled):not(.selezionato) { background: var(--cal-selezionato); box-shadow: none; }
 .v2-cal-giorno.selezionato:not(.oggi) { background: transparent; color: var(--primary); font-weight: 700; box-shadow: inset 0 0 0 2px var(--primary); }
+
+/* ---------- Badge "Oggi" accanto al giorno ---------- */
+.v2-oggi { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 100px; background: var(--cal-selezionato); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
+@media (min-width: 769px) { .v2-oggi { display: block; width: max-content; margin: 3px 0 0; } }
+
+/* ---------- Dialog di conferma (prima era iniettato da btnscript-v2.js) ---------- */
+#prenota-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; z-index: 9999; opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s linear 0.2s; padding: 16px; }
+#prenota-overlay.aperto { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
+#prenota-dialog { background: var(--bg-alt); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 28px 28px 24px; width: 100%; max-width: 340px; text-align: center; transform: translateY(8px); transition: transform 0.2s ease; }
+#prenota-overlay.aperto #prenota-dialog { transform: translateY(0); }
+#prenota-icon { font-size: 32px; line-height: 1; color: var(--primary); margin-bottom: 12px; }
+#prenota-titolo { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+#prenota-dettagli { font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 22px; }
+#prenota-dettagli strong { color: var(--text); font-weight: 600; }
+#prenota-avviso { font-size: 0.82rem; line-height: 1.5; white-space: pre-line; color: var(--ambra); background: rgba(217, 119, 6, 0.12); border: 1px solid rgba(217, 119, 6, 0.35); border-radius: var(--radius-sm); padding: 8px 10px; margin: -8px 0 18px; }
+#prenota-avviso[hidden] { display: none; }
+#prenota-azioni { display: flex; gap: 10px; }
+#prenota-azioni button { flex: 1; padding: 10px; border-radius: var(--radius-sm); font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+#prenota-btn-annulla { background: var(--bg); border: 1px solid var(--border); color: var(--text-muted); }
+#prenota-btn-conferma { background: var(--primary); border: 1px solid var(--primary); color: #fff; }
+#prenota-azioni button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 /* ---------- Stampa: la settimana mostrata, su un foglio A4 orizzontale ---------- */
 @page { size: A4 landscape; margin: 12mm; }
